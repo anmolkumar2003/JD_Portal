@@ -8,7 +8,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
-engine = create_async_engine(get_settings().database_url, pool_pre_ping=True)
+# pool_size/max_overflow keep API concurrency bounded on small Docker Desktop VMs
+# (hang diagnosis: defaults are fine for light load; explicit for ops clarity).
+engine = create_async_engine(
+    get_settings().database_url,
+    pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=10,
+    pool_timeout=30,
+)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
@@ -22,7 +30,11 @@ def _sync_database_url(async_url: str) -> str:
 
 
 sync_engine: Engine = create_engine(
-    _sync_database_url(get_settings().database_url), pool_pre_ping=True
+    _sync_database_url(get_settings().database_url),
+    pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=10,
+    pool_timeout=30,
 )
 SyncSessionLocal = sessionmaker(bind=sync_engine, expire_on_commit=False, autoflush=False)
 
