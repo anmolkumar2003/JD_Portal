@@ -360,6 +360,25 @@ Dashboard / candidates / Kanban with real React trees under 4× throttle were no
 - `pg_stat_statements` (needs shared_preload_libraries)
 - Export test flake with global asyncio Redis across loops
 
+### Follow-up from API code audit ([Explore backend perf risks](2eb2cfff-9796-44cb-93fa-6cc4b1770674))
+
+Read-only audit completed after Phase 1 measurements. Items below are **code-evidenced** risks that were **not** the hang we reproduced at 1k candidates (list/search/dashboard stayed &lt;12 ms), and were **not** all fixed in Phase 2. Treat as next hardening, not proven hang roots from this session’s timings.
+
+| Item | Status after `fix/hanging` | Notes |
+|---|---|---|
+| Excel/PDF sync on event loop + Excel N+1 | **Fixed** | Batch lookups + `run_in_threadpool` |
+| Explicit DB `pool_size` / `max_overflow` | **Fixed** (documented defaults) | Still no `statement_timeout` |
+| Single uvicorn worker (prod/dev) | Unchanged | One blocked loop still stalls all HTTP |
+| **CV parse / ClamAV / OCR on async routes** (`parse_cv_preview`, draft upload, public apply, reprocess fallback) | **Unfixed** | Highest remaining code risk if users upload/parse during hang reports |
+| Profile rescore via `sync_session` on event loop | Unfixed | `analysis.py` |
+| `RuleBasedParser` spaCy load per parse (no cache vs quick_fill) | Unfixed | Extra RSS/CPU on parse |
+| Application list correlated score/ATS SQL + double COUNT | Unfixed | Fast at 1k; may matter at tens of thousands |
+| Dashboard `funnel` per-stage COUNT (N+1) | Unfixed | Fast at current scale |
+| No index on `candidates.deleted_at`; skill filter casts JSON to text | Unfixed | Index/filter gaps |
+| Celery no `task_time_limit`; OCR can run unbounded | Unfixed | Prod concurrency already 1 |
+| Global rate-limit Redis on nearly every request (2 s sockets) | Unfixed | Can amplify Redis blips |
+| Demo seed only 30 candidates | N/A for hang | Load used `hrportal_load` + pytest budget seed |
+
 ### Manual checks for you
 
 1. Free ≥20 GB disk (`docker builder prune`, empty Trash), then `docker compose up -d --build web` so timeout/glass/Kanban fixes load.
@@ -367,3 +386,4 @@ Dashboard / candidates / Kanban with real React trees under 4× throttle were no
 3. `make doctor` after reclaiming disk.
 4. Open a job board with many applicants and confirm smooth scroll (virtualized columns).
 5. Pause API briefly while logged in — UI should error within ~30s and stop notification storms (not hang forever).
+6. If hang returns during **CV upload/parse**, prioritize moving `validate_cv` / `extract_text` / `RuleBasedParser.parse` off the event loop (see table above) — not re-litigating list SQL at current scale.
