@@ -146,3 +146,15 @@ The hold-out was written after the 50-line set was tuned. Its first run is the h
 for unseen text (about 91%); the later figure is no longer independent because the bugs it found
 were fixed. Fields the text leaves ambiguous (two unlabelled salaries, for example) are expected
 to stay empty and count as errors if they are filled.
+
+## Hang diagnosis and fix (`fix/hanging`, 2026-12-01)
+
+- [x] Phase 1 measurements in `docs/HANG-DIAGNOSIS.md` (env, logs, 1k-candidate API benches, CDP)
+- [x] Client request timeouts + notification poll stop on network/timeout failures
+- [x] Solid glass default; blur opt-in on sparse chrome only
+- [x] Kanban column virtualization; remove per-card droppables
+- [x] Excel export: batched lookups + `run_in_threadpool` (≈850 ms → ≈180–260 ms at 1k rows)
+- [x] Compose memory/CPU limits; Celery concurrency=1; `make doctor`; Desktop guidance in LOCAL-DOCKER-SETUP
+- [x] Perf budget pytest + Playwright duplicate-request guardrail + dev long-task console warnings
+- [ ] Recreate/rebuild web image on a host with free disk so frontend fixes are live in Docker
+- [ ] Full Playwright tracing / prod-build heap (blocked by disk this session)

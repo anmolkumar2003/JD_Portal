@@ -12,7 +12,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { LayoutGrid, List, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CandidateDrawer } from "@/components/candidates/candidate-drawer";
 import { PipelineCard } from "@/components/candidates/pipeline-card";
@@ -31,6 +31,11 @@ import type { BoardCard, StageRef } from "@/types/api";
 interface PipelineBoardProps {
   jobId: string;
 }
+
+/** Approximate card row height including gap — used to window long columns. */
+const CARD_ROW_PX = 96;
+const CARD_OVERSCAN = 4;
+const COLUMN_BODY_MAX_PX = 512; // max-h-[32rem]
 
 function StageColumn({
   stage,
@@ -53,6 +58,24 @@ function StageColumn({
     id: stage.id,
     data: { stageId: stage.id },
   });
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportH, setViewportH] = useState(COLUMN_BODY_MAX_PX);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setViewportH(el.clientHeight || COLUMN_BODY_MAX_PX));
+    ro.observe(el);
+    setViewportH(el.clientHeight || COLUMN_BODY_MAX_PX);
+    return () => ro.disconnect();
+  }, []);
+
+  const total = cards.length;
+  const start = Math.max(0, Math.floor(scrollTop / CARD_ROW_PX) - CARD_OVERSCAN);
+  const visibleCount = Math.ceil(viewportH / CARD_ROW_PX) + CARD_OVERSCAN * 2;
+  const end = Math.min(total, start + visibleCount);
+  const windowed = cards.slice(start, end);
 
   return (
     <section
@@ -68,21 +91,33 @@ function StageColumn({
           {cards.length}
         </span>
       </header>
-      <div className="flex max-h-[32rem] flex-col gap-2 overflow-y-auto p-2">
-        {cards.map((card) => (
-          <PipelineCard
-            key={card.id}
-            card={card}
-            stages={stages}
-            currentStageId={stage.id}
-            canEdit={canEdit}
-            disabled={busy}
-            onOpen={onOpen}
-            onMoveTo={onMoveTo}
-          />
-        ))}
-        {cards.length === 0 && (
+      <div
+        ref={scrollerRef}
+        className="max-h-[32rem] overflow-y-auto p-2"
+        onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+      >
+        {total === 0 ? (
           <p className="px-1 py-6 text-center text-xs text-muted-foreground">No candidates</p>
+        ) : (
+          <div className="relative" style={{ height: total * CARD_ROW_PX }}>
+            {windowed.map((card, index) => (
+              <div
+                key={card.id}
+                className="absolute left-0 right-0 px-0"
+                style={{ top: (start + index) * CARD_ROW_PX, height: CARD_ROW_PX }}
+              >
+                <PipelineCard
+                  card={card}
+                  stages={stages}
+                  currentStageId={stage.id}
+                  canEdit={canEdit}
+                  disabled={busy}
+                  onOpen={onOpen}
+                  onMoveTo={onMoveTo}
+                />
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </section>
@@ -149,8 +184,7 @@ export function PipelineBoard({ jobId }: PipelineBoardProps) {
     const overData = over.data.current as { stageId?: string } | undefined;
     const overId = String(over.id);
     const targetStageId =
-      overData?.stageId ??
-      (stages.some((s) => s.id === overId) ? overId : stageOf(overId.replace(/^card:/, "")));
+      overData?.stageId ?? (stages.some((s) => s.id === overId) ? overId : undefined);
     if (!targetStageId) return;
     requestMove(applicationId, targetStageId);
   };

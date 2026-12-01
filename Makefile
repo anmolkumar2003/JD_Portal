@@ -9,13 +9,16 @@ S3_BUCKET ?= cvs
 .DEFAULT_GOAL := help
 .PHONY: help env up down logs migrate test test-api test-web test-e2e test-e2e-screenshots \
 	lint lint-api lint-web format init-admin remove-user seed-demo cleanup-demo reference-data backup \
-	backup-nightly restore prod-up prod-down prod-logs prod-migrate
+	backup-nightly restore prod-up prod-down prod-logs prod-migrate doctor
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example if it does not exist
 	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
+
+doctor: ## Print Docker health, resource usage and disk checks (no secrets)
+	@chmod +x scripts/doctor.sh && ./scripts/doctor.sh
 
 up: env ## Build and start all services in the background
 	$(COMPOSE) up --build -d
@@ -29,8 +32,8 @@ logs: ## Follow logs (optionally s=<service>)
 migrate: ## Apply Alembic migrations (stack must be up)
 	$(COMPOSE) exec api alembic upgrade head
 
-init-admin: ## Create or reset a portal account interactively (run once per admin)
-	$(COMPOSE) exec api python -m app.cli.init_admin
+init-admin: ## Create or reset a portal account (interactive, or pass CLI flags)
+	$(COMPOSE) exec api python -m app.cli.init_admin $(ARGS)
 
 remove-user: ## Permanently remove an account (asks first) — make remove-user EMAIL=a@b.com
 	$(COMPOSE) exec api python -m app.cli.remove_user --email "$(EMAIL)"

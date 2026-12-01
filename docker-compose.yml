@@ -17,6 +17,9 @@ x-api-common: &api-common
     SMTP_PORT: "1025"
   volumes:
     - ./apps/api:/app
+  # Soft caps so OCR/spaCy workers cannot starve API/web on 8 GiB Docker Desktop VMs.
+  mem_limit: 1024m
+  cpus: 1.5
   depends_on:
     postgres:
       condition: service_healthy
@@ -36,6 +39,8 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    mem_limit: 512m
+    cpus: 1.0
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -50,6 +55,8 @@ services:
       - "${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
+    mem_limit: 128m
+    cpus: 0.5
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -118,7 +125,10 @@ services:
 
   worker:
     <<: *api-common
-    command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "-n", "worker@%h"]
+    # concurrency=1 matches prod guidance on 8 GiB hosts so OCR/spaCy cannot starve API/web.
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "-n", "worker@%h"]
+    mem_limit: 1536m
+    cpus: 1.5
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d worker@$$HOSTNAME --timeout 5"]
       interval: 30s
@@ -130,6 +140,8 @@ services:
     <<: *api-common
     # Schedules the hourly orphan-file and expired-draft cleanups.
     command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    mem_limit: 256m
+    cpus: 0.25
 
   web:
     build:
@@ -144,6 +156,9 @@ services:
       - "${WEB_PORT:-3000}:3000"
     # Bind-mount disabled for local demo reliability (Mac FS + Next compile hangs).
     # Re-enable volumes for hot-reload when iterating on the web app.
+    # Dev Next.js commonly uses 1.2–1.4 GiB RSS; cap leaves headroom for API/worker.
+    mem_limit: 2048m
+    cpus: 2.0
     depends_on:
       api:
         condition: service_healthy

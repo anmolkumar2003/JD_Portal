@@ -52,7 +52,7 @@ export function TopBar({ onOpenNav }: TopBarProps) {
   const unread = (notifications.data ?? []).filter((n) => !n.read_at).length;
 
   return (
-    <header className="glass relative z-10 mb-2 flex h-14 shrink-0 items-center justify-end gap-1 rounded-2xl border-0 px-3 sm:gap-2 sm:px-5">
+    <header className="glass glass-blur relative z-10 mb-2 flex h-14 shrink-0 items-center justify-end gap-1 rounded-2xl border-0 px-3 sm:gap-2 sm:px-5">
       {onOpenNav && (
         <Button
           type="button"

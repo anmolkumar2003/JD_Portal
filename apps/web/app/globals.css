@@ -149,11 +149,11 @@
 }
 
 @layer components {
-  /* Soft frosted glass — white rim, soft float shadow, readable opacity */
+  /* Soft frosted glass — white rim, soft float shadow, readable opacity.
+     Solid backgrounds always apply; blur is an enhancement when supported and
+     not on dense surfaces (see .glass-surface). */
   .glass {
-    background: hsl(var(--glass) / var(--glass-opacity));
-    backdrop-filter: blur(24px) saturate(1.6);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    background: hsl(var(--glass) / 0.92);
     border: 1px solid hsl(var(--glass-border) / 0.55);
     box-shadow:
       0 1px 0 0 hsl(0 0% 100% / 0.7) inset,
@@ -162,6 +162,7 @@
   }
 
   .dark .glass {
+    background: hsl(var(--glass) / 0.88);
     border-color: hsl(0 0% 100% / 0.1);
     box-shadow:
       0 1px 0 0 hsl(0 0% 100% / 0.08) inset,
@@ -169,9 +170,7 @@
   }
 
   .glass-strong {
-    background: hsl(var(--glass) / calc(var(--glass-opacity) + 0.2));
-    backdrop-filter: blur(28px) saturate(1.7);
-    -webkit-backdrop-filter: blur(28px) saturate(1.7);
+    background: hsl(var(--glass) / 0.96);
     border: 1px solid hsl(var(--glass-border) / 0.7);
     box-shadow:
       0 1px 0 0 hsl(0 0% 100% / 0.85) inset,
@@ -180,10 +179,34 @@
   }
 
   .dark .glass-strong {
+    background: hsl(var(--glass) / 0.92);
     border-color: hsl(0 0% 100% / 0.12);
     box-shadow:
       0 1px 0 0 hsl(0 0% 100% / 0.1) inset,
       0 16px 48px -10px hsl(0 0% 0% / 0.55);
+  }
+
+  /* Opt-in blur for sparse chrome (sidebar, top bar, dialogs) — not lists/Kanban cards. */
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .glass-blur {
+      background: hsl(var(--glass) / var(--glass-opacity));
+      backdrop-filter: blur(24px) saturate(1.6);
+      -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    }
+
+    .dark .glass-blur {
+      background: hsl(var(--glass) / var(--glass-opacity));
+    }
+
+    .glass-blur-strong {
+      background: hsl(var(--glass) / calc(var(--glass-opacity) + 0.2));
+      backdrop-filter: blur(28px) saturate(1.7);
+      -webkit-backdrop-filter: blur(28px) saturate(1.7);
+    }
+
+    .dark .glass-blur-strong {
+      background: hsl(var(--glass) / calc(var(--glass-opacity) + 0.2));
+    }
   }
 
   .glass-panel {

@@ -6,7 +6,12 @@ Use this for day-to-day development on the Mac Mini. Production/tunnel flow is i
 
 - Docker Desktop (or compatible Engine + Compose v2) running on Apple Silicon
 - Git clone of this repo; work from `hr-portal/`
-- ~4–6 GB free RAM recommended while the stack is up
+- **Docker Desktop resources (recommended):** CPUs ≥ 4, Memory ≥ **8 GiB**, Swap ≥ 1 GiB, and **≥ 20 GB free host disk**
+- Do **not** run the dev stack and `docker-compose.prod.yml` at the same time on an 8 GiB VM — the Next.js **dev** web service alone often uses **1.2–1.4 GiB**
+- Compose sets soft `mem_limit` / `cpus` on services; Celery worker uses `--concurrency=1` so OCR/spaCy cannot starve the API
+- Production / e2e web builds use the **`prod`** image target (standalone Node, ~50 MiB RSS), not `npm run dev`
+
+Quick check: `make doctor`
 
 ## First start
 
@@ -42,6 +47,7 @@ Open: [http://localhost:3000](http://localhost:3000) · API health [http://local
 ## Useful commands
 
 ```bash
+make doctor            # health, docker stats, disk (no secrets)
 make logs s=api
 make test-api          # pytest in API container (needs stack or test DB)
 make test-web

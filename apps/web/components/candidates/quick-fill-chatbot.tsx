@@ -225,7 +225,7 @@ function QuickFillChatbotInner() {
           aria-label="Quick Add"
           data-testid="quick-fill-chatbot"
           className={cn(
-            "fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card/95 shadow-2xl backdrop-blur-md",
+            "fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl",
             "left-3 right-3 max-h-[min(85dvh,36rem)]",
             "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]",
             "sm:bottom-24 sm:left-auto sm:right-4 sm:w-[min(100vw-2rem,24rem)]",

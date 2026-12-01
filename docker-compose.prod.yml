@@ -12,6 +12,8 @@ x-api-common: &api-common
     context: ./apps/api
   env_file: .env
   restart: unless-stopped
+  mem_limit: 1024m
+  cpus: 1.5
   environment:
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?set in .env}:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
     REDIS_URL: redis://valkey:6379/0
@@ -125,6 +127,7 @@ services:
     <<: *api-common
     # concurrency=1 keeps RSS lower on 8 GB Apple Silicon hosts; raise to 2 on larger machines.
     command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "-n", "worker@%h"]
+    mem_limit: 1536m
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d worker@$$HOSTNAME --timeout 5"]
       interval: 30s
@@ -146,6 +149,9 @@ services:
         INTERNAL_API_URL: http://api:8000
         NEXT_PUBLIC_API_URL: ""
     restart: unless-stopped
+    # Production target is the standalone Node build (~50 MiB RSS), not `npm run dev`.
+    mem_limit: 512m
+    cpus: 1.0
     environment:
       INTERNAL_API_URL: http://api:8000
       NEXT_PUBLIC_API_URL: ""

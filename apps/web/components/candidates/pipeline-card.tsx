@@ -1,6 +1,6 @@
 "use client";
 
-import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { MoreHorizontal } from "lucide-react";
 
@@ -35,26 +35,13 @@ export function PipelineCard({
   onMoveTo,
   disabled,
 }: PipelineCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef: setDragRef,
-    transform,
-    isDragging,
-  } = useDraggable({
+  // Cards are draggable only; columns own droppables so large boards do not
+  // register thousands of drop targets (hang diagnosis).
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: card.id,
     disabled: !canEdit || disabled,
     data: { stageId: currentStageId },
   });
-  const { setNodeRef: setDropRef, isOver } = useDroppable({
-    id: `card:${card.id}`,
-    data: { stageId: currentStageId },
-  });
-
-  const setNodeRef = (node: HTMLElement | null) => {
-    setDragRef(node);
-    setDropRef(node);
-  };
 
   const style = transform
     ? { transform: CSS.Translate.toString(transform), opacity: isDragging ? 0.4 : 1 }
@@ -69,7 +56,6 @@ export function PipelineCard({
       className={cn(
         "glass rounded-xl p-3 transition-shadow duration-200 hover:shadow-glow-sm",
         isDragging && "ring-2 ring-ring opacity-80",
-        isOver && "ring-2 ring-primary/40",
       )}
     >
       <div className="flex items-start justify-between gap-2">

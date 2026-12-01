@@ -27,7 +27,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: SESSION_KEY,
     queryFn: async () => (await refreshSession())?.user ?? null,
     staleTime: Infinity,
-    retry: false,
+    // One retry covers a transient proxy blip; 401 from refreshSession returns null (no throw).
+    retry: 1,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const loginMutation = useMutation({
