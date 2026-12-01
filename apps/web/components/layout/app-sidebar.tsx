@@ -19,7 +19,7 @@ export function AppSidebar({ collapsed, onToggle, className }: AppSidebarProps) 
   return (
     <aside
       className={cn(
-        "glass relative z-20 flex h-full shrink-0 flex-col border-0 transition-[width] duration-300 ease-out",
+        "glass glass-blur relative z-20 flex h-full shrink-0 flex-col border-0 transition-[width] duration-300 ease-out",
         collapsed ? "w-16" : "w-64",
         className,
       )}
