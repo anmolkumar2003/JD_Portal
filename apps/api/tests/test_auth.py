@@ -40,7 +40,7 @@ async def test_me_requires_a_token(client: AsyncClient) -> None:
     assert response.json()["error"]["code"] == "unauthorized"
 
 
-async def test_refresh_rotates_token_and_logout_revokes_it(client: AsyncClient) -> None:
+async def test_refresh_rotates_cookie_logout_revokes_current(client: AsyncClient) -> None:
     await login(client, "hradmin")
     old_cookie = client.cookies["refresh_token"]
 
@@ -50,14 +50,49 @@ async def test_refresh_rotates_token_and_logout_revokes_it(client: AsyncClient) 
     new_cookie = client.cookies["refresh_token"]
     assert new_cookie != old_cookie
 
-    # Rotation: the previous refresh token can no longer be used.
+    # Prior refresh cookies remain valid until logout or a password change (pwd claim).
+    # Revoking on rotate made page reloads look like logouts when the Set-Cookie was lost.
     client.cookies.clear()
     reused = await client.post(f"{AUTH}/refresh", headers={"Cookie": f"refresh_token={old_cookie}"})
-    assert reused.status_code == 401
+    assert reused.status_code == 200
 
     current = {"Cookie": f"refresh_token={new_cookie}"}
     assert (await client.post(f"{AUTH}/logout", headers=current)).status_code == 204
     assert (await client.post(f"{AUTH}/refresh", headers=current)).status_code == 401
+
+
+def test_cookie_secure_follows_request_scheme(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Production Secure cookies must not be set on cleartext localhost responses."""
+    from starlette.requests import Request
+
+    from app.core.config import get_settings
+    from app.routers.auth import _cookie_secure
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "cookie_secure", True)
+
+    http_scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/v1/auth/login",
+        "raw_path": b"/api/v1/auth/login",
+        "query_string": b"",
+        "headers": [],
+        "client": ("127.0.0.1", 123),
+        "server": ("localhost", 8000),
+    }
+    assert _cookie_secure(Request(http_scope)) is False
+
+    https_scope = {
+        **http_scope,
+        "scheme": "https",
+        "headers": [(b"x-forwarded-proto", b"https")],
+    }
+    assert _cookie_secure(Request(https_scope)) is True
 
 
 async def test_account_locks_after_five_failed_logins(client: AsyncClient) -> None:

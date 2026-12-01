@@ -159,9 +159,13 @@ async def refresh(
         or not user.is_active
         or payload.get("pwd") != password_fingerprint(user.password_hash)
     ):
+        # Password fingerprint mismatch is how password changes sign out every session.
         raise AppError(status.HTTP_401_UNAUTHORIZED, "unauthorized", "Invalid refresh token")
 
-    await _revoke(redis, payload)
+    # Rotate the cookie value but do not revoke the previous jti. Revoking on every
+    # refresh raced with aborted Strict Mode / page-reload requests and made reloads
+    # look like logouts. Explicit logout still revokes; password changes invalidate
+    # via the pwd claim above.
     return user, issue_tokens(user)
 
 

@@ -33,30 +33,44 @@ RedisClient = Annotated[Redis, Depends(get_redis)]
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 
 
-def _cookie_secure() -> bool:
+def _request_is_https(request: Request) -> bool:
+    """Use the external scheme (X-Forwarded-Proto) when present."""
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return proto.split(",")[0].strip().lower() == "https"
+
+
+def _cookie_secure(request: Request) -> bool:
+    """Secure cookies only on real HTTPS responses.
+
+    APP_ENV=production forces COOKIE_SECURE, but local Docker is often reached at
+    http://localhost. Browsers drop Secure cookies on HTTP, so the access token
+    (memory-only) vanishes on refresh and every reload looks like a logout.
+    """
     settings = get_settings()
-    return bool(settings.cookie_secure or settings.app_env == "production")
+    if not (settings.cookie_secure or settings.app_env == "production"):
+        return False
+    return _request_is_https(request)
 
 
-def _set_refresh_cookie(response: Response, token: str) -> None:
+def _set_refresh_cookie(response: Response, token: str, request: Request) -> None:
     settings = get_settings()
     response.set_cookie(
         REFRESH_COOKIE,
         token,
         max_age=settings.refresh_token_expire_days * 24 * 3600,
         httponly=True,
-        secure=_cookie_secure(),
+        secure=_cookie_secure(request),
         samesite="lax",
         path=REFRESH_COOKIE_PATH,
     )
 
 
-def _clear_refresh_cookie(response: Response) -> None:
+def _clear_refresh_cookie(response: Response, request: Request) -> None:
     response.delete_cookie(
         REFRESH_COOKIE,
         path=REFRESH_COOKIE_PATH,
         httponly=True,
-        secure=_cookie_secure(),
+        secure=_cookie_secure(request),
         samesite="lax",
     )
 
@@ -83,27 +97,30 @@ async def login(
     )
     user = await auth_service.authenticate(session, body.email, body.password, ip=ip)
     tokens = auth_service.issue_tokens(user)
-    _set_refresh_cookie(response, tokens.refresh_token)
+    _set_refresh_cookie(response, tokens.refresh_token, request)
     return _token_response(user, tokens)
 
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh(
+    request: Request,
     response: Response,
     session: Session,
     redis: RedisClient,
     refresh_token: RefreshCookie = None,
 ) -> TokenResponse:
     user, tokens = await auth_service.refresh(session, redis, refresh_token)
-    _set_refresh_cookie(response, tokens.refresh_token)
+    _set_refresh_cookie(response, tokens.refresh_token, request)
     return _token_response(user, tokens)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(redis: RedisClient, refresh_token: RefreshCookie = None) -> Response:
+async def logout(
+    request: Request, redis: RedisClient, refresh_token: RefreshCookie = None
+) -> Response:
     await auth_service.logout(redis, refresh_token)
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
-    _clear_refresh_cookie(response)
+    _clear_refresh_cookie(response, request)
     return response
 
 
@@ -128,7 +145,11 @@ async def reset_password(body: ResetPasswordRequest, session: Session) -> Messag
 
 @router.post("/change-password", response_model=TokenResponse)
 async def change_password(
-    body: ChangePasswordRequest, user: AuthenticatedUser, session: Session, response: Response
+    body: ChangePasswordRequest,
+    user: AuthenticatedUser,
+    session: Session,
+    request: Request,
+    response: Response,
 ) -> TokenResponse:
     """Also the way out of a forced change after first login or an admin reset. Other sessions
     are signed out; this one gets fresh tokens."""
@@ -136,7 +157,7 @@ async def change_password(
         session, user, body.current_password, body.new_password
     )
     tokens = auth_service.issue_tokens(updated)
-    _set_refresh_cookie(response, tokens.refresh_token)
+    _set_refresh_cookie(response, tokens.refresh_token, request)
     return _token_response(updated, tokens)
 
 
