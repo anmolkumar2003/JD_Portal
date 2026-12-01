@@ -38,7 +38,9 @@ async def _ensure_load(session: AsyncSession) -> None:
     assert user is not None
     org_id = user.org_id
     count = int(
-        await session.scalar(select(func.count()).select_from(Candidate).where(Candidate.org_id == org_id))
+        await session.scalar(
+            select(func.count()).select_from(Candidate).where(Candidate.org_id == org_id)
+        )
         or 0
     )
     if count >= TARGET:
@@ -63,7 +65,10 @@ async def _ensure_load(session: AsyncSession) -> None:
         await session.flush()
 
     stage = await session.scalar(
-        select(PipelineStage).where(PipelineStage.org_id == org_id, PipelineStage.type == StageType.APPLIED)
+        select(PipelineStage).where(
+            PipelineStage.org_id == org_id,
+            PipelineStage.type == StageType.APPLIED,
+        )
     )
     assert stage is not None
     now = datetime.now(UTC)
@@ -123,6 +128,6 @@ async def test_hang_endpoint_budgets(client: AsyncClient, perf_ready: str) -> No
     )
     dash_ms = await _timed(client, perf_ready, "GET", "/api/v1/analytics/overview")
     search_ms = await _timed(client, perf_ready, "GET", "/api/v1/search", params={"q": "Perf"})
-    assert list_ms < LIST_BUDGET_MS, f"candidates list {list_ms:.1f}ms exceeds {LIST_BUDGET_MS}ms"
-    assert dash_ms < DASH_BUDGET_MS, f"dashboard overview {dash_ms:.1f}ms exceeds {DASH_BUDGET_MS}ms"
-    assert search_ms < SEARCH_BUDGET_MS, f"search {search_ms:.1f}ms exceeds {SEARCH_BUDGET_MS}ms"
+    assert list_ms < LIST_BUDGET_MS, f"list {list_ms:.1f}ms > {LIST_BUDGET_MS}ms"
+    assert dash_ms < DASH_BUDGET_MS, f"dashboard {dash_ms:.1f}ms > {DASH_BUDGET_MS}ms"
+    assert search_ms < SEARCH_BUDGET_MS, f"search {search_ms:.1f}ms > {SEARCH_BUDGET_MS}ms"

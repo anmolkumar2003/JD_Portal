@@ -10,10 +10,10 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from anyio import to_thread
 from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import scope_jobs_query
 from app.core.errors import AppError
@@ -306,7 +306,7 @@ async def export_pdf_summaries(
     pdfs: list[tuple[str, bytes]] = []
     for application, candidate, job, stage in rows:
         payload = await _pdf_payload(session, user, application, candidate, job, stage, options)
-        pdf_bytes = await to_thread.run_sync(build_pdf_summary, payload)
+        pdf_bytes = await run_in_threadpool(build_pdf_summary, payload)
         name = _safe_name(
             f"{candidate.first_name}_{candidate.last_name}_{job.title}",
             fallback=str(application.id),
@@ -353,7 +353,7 @@ async def export_pdf_summaries(
                 zf.writestr(final, content)
         return buf.getvalue()
 
-    return await to_thread.run_sync(_zip_pdfs), "application/zip", "candidate-summaries.zip"
+    return await run_in_threadpool(_zip_pdfs), "application/zip", "candidate-summaries.zip"
 
 
 def _excel_row_from_parts(
@@ -497,12 +497,11 @@ async def export_excel(
             )
         )
 
-    content = await to_thread.run_sync(
-        lambda: build_candidates_workbook(
-            excel_rows,
-            filters_used=filter_meta,
-            selection_mode=selection_mode,
-        )
+    content = await run_in_threadpool(
+        build_candidates_workbook,
+        excel_rows,
+        filters_used=filter_meta,
+        selection_mode=selection_mode,
     )
     if excel_rows and not set(EXCEL_COLUMNS).issubset(excel_rows[0].keys()):
         raise AppError(
