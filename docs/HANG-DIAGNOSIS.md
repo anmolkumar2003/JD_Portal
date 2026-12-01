@@ -360,6 +360,23 @@ Dashboard / candidates / Kanban with real React trees under 4× throttle were no
 - `pg_stat_statements` (needs shared_preload_libraries)
 - Export test flake with global asyncio Redis across loops
 
+### Follow-up from web code audit ([Explore frontend hang risks](63830e2a-8bb6-4802-b8f1-37a2a6af5bff))
+
+| Item | Status after `fix/hanging` | Notes |
+|---|---|---|
+| Notification `refetchInterval` 30s + no backoff | **Fixed** | Stops on network/timeout |
+| `lib/api.ts` no timeout / AbortSignal | **Fixed** | 30s default; Query `signal` passed for notifications |
+| Nested glass / `backdrop-filter` on shell + lists | **Fixed** (solid default) | Blur opt-in via `glass-blur*` |
+| Unpaginated Kanban DOM + per-card droppables | **Fixed** (windowed) | Board API still returns all cards |
+| No CV analysis auto-poll | Confirmed OK | Manual refresh only |
+| Listener cleanup | Confirmed OK | Command palette / quick-fill / draft unload |
+| Broad `invalidateQueries(applicationKeys.all)` | Unfixed | Extra refetch after mutations; not a measured hang |
+| Wrong rating invalidation `["jobs", "board"]` | **Fixed** | Now `["applications", "board"]` |
+| `useAuth` `useMemo` deps on mutation objects | Unfixed | Cascade re-renders; Strict Mode doubles in dev |
+| Eager Recharts + profile tab imports / no `next/dynamic` | Unfixed | Bundle weight; not proven hang at 2 candidates |
+| Cmd+K always mounted | Unfixed | Cheap idle; search still debounced |
+| Jobs pickers `page_size: 100` | Unfixed | Fine at current org size |
+
 ### Follow-up from API code audit ([Explore backend perf risks](2eb2cfff-9796-44cb-93fa-6cc4b1770674))
 
 Read-only audit completed after Phase 1 measurements. Items below are **code-evidenced** risks that were **not** the hang we reproduced at 1k candidates (list/search/dashboard stayed &lt;12 ms), and were **not** all fixed in Phase 2. Treat as next hardening, not proven hang roots from this session’s timings.

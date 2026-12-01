@@ -26,7 +26,8 @@ function invalidateRatingSurfaces(
   });
   void queryClient.invalidateQueries({ queryKey: applicationKeys.detail(applicationId) });
   void queryClient.invalidateQueries({ queryKey: ["applications", "list"] });
-  void queryClient.invalidateQueries({ queryKey: ["jobs", "board"] });
+  // Boards live under applicationKeys.board(jobId), not ["jobs", "board"].
+  void queryClient.invalidateQueries({ queryKey: ["applications", "board"] });
 }
 
 export function useCreateRating(applicationId: string) {
