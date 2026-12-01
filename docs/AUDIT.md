@@ -68,6 +68,7 @@ Automated: **ruff / mypy green**; web **eslint / prettier / tsc** green; pytest 
 2. Confirm production domain, SMTP, and admin email before go-live.
 3. Scanned/OCR CVs remain noisier than text PDFs (expected); two-column layouts lower ATS by design.
 4. Strengthen **dev** `.env` secrets before any non-local deploy.
+5. **Hang remediation (2026-12-01, branch `fix/hanging`):** see `docs/HANG-DIAGNOSIS.md`. Proven fixes landed (API timeouts, solid glass, Kanban windowing, Excel batch/threadpool, compose limits, `make doctor`). Recreate the **web** container to pick up frontend changes (no bind mount). Host disk was **93%** during diagnosis — free space before Playwright/prod rebuilds.
 
 ---
 
