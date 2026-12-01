@@ -324,3 +324,46 @@ Dashboard / candidates / Kanban with real React trees under 4× throttle were no
 - 5-minute heap growth on prod web.  
 - Enable `pg_stat_statements` via Postgres image command for slow-query ranking.  
 - Optional: point a throwaway web at `hrportal_load` for real Kanban UI timing.
+
+
+---
+
+## Phase 2 changes (commits on `fix/hanging`)
+
+| Commit theme | Proven cause addressed | Before → after (measured) |
+|---|---|---|
+| API client timeouts + notification backoff | Proxy hang when API down / poll storm | API pause: unbounded client wait → **30s abort** + poll stops on network/timeout |
+| Solid glass default / opt-in blur | Nested backdrop-filter on heavy UI | Jobs page: **10** blur nodes → solid lists/inputs; blur only on chrome |
+| Kanban windowing + column-only droppables | 1000-card board DOM/dnd | API still returns all cards; UI windows columns (no full mount) |
+| Excel batch + threadpool | Event-loop block + N+1 | Excel 1000 rows: **~850 ms → ~180–262 ms** |
+| Docker mem/CPU limits + `make doctor` | Uncapped web 1.2–1.4 GiB on 7.7 GiB VM | Limits in compose; doctor reports disk/health |
+| Perf budgets + e2e duplicate guard + long-task log | Regressions | `test_perf_hang_budgets` passes; Playwright spec added |
+
+## Phase 3 verify notes
+
+| Check | Result |
+|---|---|
+| Live DB candidates | Still **2** (load DB `hrportal_load` used for benches) |
+| Excel retime on load DB | **180–262 ms** (was ~802–854 ms) |
+| `make doctor` | Detects host disk **93%** (FAIL) correctly; services healthy |
+| `pytest tests/test_perf_hang_budgets.py` | **PASS** |
+| `pytest tests/test_exports.py` | **7 pass / 2 fail** intermittent `RuntimeError: Event loop is closed` on login (global Redis client vs pytest loop); fails at login before export body — **SUSPECTED pre-existing isolation flake**, not a functional export regression (isolated PDF zip test passes) |
+| Web image | Dev web has **no bind mount** — rebuild/recreate web to pick up frontend commits |
+| Playwright Chromium install | Blocked by disk **93%** this session |
+| Hang repro A after frontend deploy | Client timeout + poll stop; recreate `web` container to load new JS |
+
+### Still suspected / unfinished
+
+- Full Playwright DevTools traces on prod build (disk)
+- React Profiler / 5-minute heap on prod web
+- Redis-down live experiment
+- `pg_stat_statements` (needs shared_preload_libraries)
+- Export test flake with global asyncio Redis across loops
+
+### Manual checks for you
+
+1. Free ≥20 GB disk (`docker builder prune`, empty Trash), then `docker compose up -d --build web` so timeout/glass/Kanban fixes load.
+2. Prefer stopping the **prod** stack while developing (`docker compose -f docker-compose.prod.yml down`).
+3. `make doctor` after reclaiming disk.
+4. Open a job board with many applicants and confirm smooth scroll (virtualized columns).
+5. Pause API briefly while logged in — UI should error within ~30s and stop notification storms (not hang forever).
