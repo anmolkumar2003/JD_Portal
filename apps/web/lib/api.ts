@@ -94,6 +94,8 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
   acceptStatuses?: readonly number[];
   /** Do not try to refresh the session and retry on 401 (used by the auth endpoints). */
   skipAuthRetry?: boolean;
+  /** Abort the request after this many ms (default DEFAULT_API_TIMEOUT_MS). */
+  timeoutMs?: number;
 }
 
 // The access token lives in memory only; the refresh token is an httpOnly cookie set by the API.
@@ -114,12 +116,41 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
 
 type SendOptions = Omit<RequestOptions, "acceptStatuses" | "skipAuthRetry">;
 
-async function send(path: string, { body, headers, ...init }: SendOptions): Promise<Response> {
+/** Default budget for interactive API calls. Exports may pass a higher `timeoutMs`. */
+export const DEFAULT_API_TIMEOUT_MS = 30_000;
+export const EXPORT_API_TIMEOUT_MS = 120_000;
+
+function withTimeoutSignal(
+  timeoutMs: number,
+  userSignal?: AbortSignal | null,
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onUserAbort = () => controller.abort();
+  if (userSignal) {
+    if (userSignal.aborted) controller.abort();
+    else userSignal.addEventListener("abort", onUserAbort, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      userSignal?.removeEventListener("abort", onUserAbort);
+    },
+  };
+}
+
+async function send(
+  path: string,
+  { body, headers, signal, timeoutMs = DEFAULT_API_TIMEOUT_MS, ...init }: SendOptions,
+): Promise<Response> {
   // FormData goes as-is so the browser sets the multipart boundary header itself.
   const isForm = body instanceof FormData;
+  const { signal: mergedSignal, cleanup } = withTimeoutSignal(timeoutMs, signal);
   try {
     return await fetch(`${API_URL}${path}`, {
       ...init,
+      signal: mergedSignal,
       credentials: "include",
       headers: {
         Accept: "application/json",
@@ -130,7 +161,18 @@ async function send(path: string, { body, headers, ...init }: SendOptions): Prom
       body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (cause) {
+    const aborted =
+      (cause instanceof DOMException && cause.name === "AbortError") ||
+      (cause instanceof Error && cause.name === "AbortError");
+    if (aborted && signal?.aborted) {
+      throw new ApiError(0, "request_aborted", "Request was cancelled");
+    }
+    if (aborted) {
+      throw new ApiError(0, "timeout", "The API took too long to respond");
+    }
     throw new ApiError(0, "network_error", "Could not reach the API", cause);
+  } finally {
+    cleanup();
   }
 }
 
@@ -553,13 +595,16 @@ export const api = {
         method: "POST",
         body,
         accept: "application/pdf, application/zip",
+        timeoutMs: EXPORT_API_TIMEOUT_MS,
       }),
     excel: (params: ApplicationListParams & { application_ids?: string[] } = {}) =>
       requestDownload(withQuery("/api/v1/exports/excel", params), {
         accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        timeoutMs: EXPORT_API_TIMEOUT_MS,
       }),
   },
-  search: (q: string) => request<SearchResult>(withQuery("/api/v1/search", { q })),
+  search: (q: string, init: RequestOptions = {}) =>
+    request<SearchResult>(withQuery("/api/v1/search", { q }), init),
   savedFilters: {
     list: () => request<SavedFilterOut[]>("/api/v1/saved-filters"),
     create: (body: SavedFilterIn) =>
@@ -573,8 +618,13 @@ export const api = {
       request<null>(`/api/v1/saved-filters/${encodeURIComponent(id)}`, { method: "DELETE" }),
   },
   notifications: {
-    list: (unreadOnly = false) =>
-      request<NotificationOut[]>(withQuery("/api/v1/notifications", { unread_only: unreadOnly })),
+    list: (init: RequestOptions & { unreadOnly?: boolean } = {}) => {
+      const { unreadOnly = false, ...options } = init;
+      return request<NotificationOut[]>(
+        withQuery("/api/v1/notifications", { unread_only: unreadOnly }),
+        options,
+      );
+    },
     markRead: (id: string) =>
       request<NotificationOut>(`/api/v1/notifications/${encodeURIComponent(id)}/read`, {
         method: "PATCH",
