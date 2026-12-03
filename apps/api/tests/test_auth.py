@@ -95,6 +95,24 @@ def test_cookie_secure_follows_request_scheme(monkeypatch: pytest.MonkeyPatch) -
     assert _cookie_secure(Request(https_scope)) is True
 
 
+async def test_login_cookie_uses_configured_samesite(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "cookie_samesite", "none")
+
+    response = await client.post(
+        f"{AUTH}/login",
+        json={"email": "recruiter@demo.example.com", "password": DEMO_PASSWORD},
+    )
+    assert response.status_code == 200
+    cookie = response.headers["set-cookie"].lower()
+    assert "samesite=none" in cookie
+    assert "secure" in cookie
+
+
 async def test_account_locks_after_five_failed_logins(client: AsyncClient) -> None:
     creds = {"email": "interviewer@demo.example.com", "password": "wrong-password"}
 

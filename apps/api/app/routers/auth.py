@@ -52,26 +52,40 @@ def _cookie_secure(request: Request) -> bool:
     return _request_is_https(request)
 
 
+def _cookie_samesite() -> str:
+    """SameSite for the refresh cookie (lax by default; none only for cross-site API hosts)."""
+    return get_settings().cookie_samesite
+
+
 def _set_refresh_cookie(response: Response, token: str, request: Request) -> None:
     settings = get_settings()
+    secure = _cookie_secure(request)
+    samesite = _cookie_samesite()
+    # Browsers require Secure when SameSite=None.
+    if samesite == "none":
+        secure = True
     response.set_cookie(
         REFRESH_COOKIE,
         token,
         max_age=settings.refresh_token_expire_days * 24 * 3600,
         httponly=True,
-        secure=_cookie_secure(request),
-        samesite="lax",
+        secure=secure,
+        samesite=samesite,
         path=REFRESH_COOKIE_PATH,
     )
 
 
 def _clear_refresh_cookie(response: Response, request: Request) -> None:
+    secure = _cookie_secure(request)
+    samesite = _cookie_samesite()
+    if samesite == "none":
+        secure = True
     response.delete_cookie(
         REFRESH_COOKIE,
         path=REFRESH_COOKIE_PATH,
         httponly=True,
-        secure=_cookie_secure(request),
-        samesite="lax",
+        secure=secure,
+        samesite=samesite,
     )
 
 

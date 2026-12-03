@@ -8,6 +8,7 @@ import { CommandPalette } from "@/components/command-palette";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { TopBar } from "@/components/layout/top-bar";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfig } from "@/hooks/use-config";
@@ -28,7 +29,7 @@ function PortalSkeleton() {
 }
 
 export default function PortalLayout({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isSessionError, retrySession } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -44,13 +45,13 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isSessionError) return;
     if (!user) {
       router.replace(hadUser.current ? "/login" : `/login?next=${encodeURIComponent(pathname)}`);
     } else if (user.must_change_password) {
       router.replace(`/change-password?next=${encodeURIComponent(pathname)}`);
     }
-  }, [isLoading, user, pathname, router]);
+  }, [isLoading, isSessionError, user, pathname, router]);
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
@@ -62,6 +63,19 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
       return !value;
     });
   };
+
+  if (isSessionError && !user) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-sm text-muted-foreground">
+          Could not restore your session. Check your connection and try again.
+        </p>
+        <Button type="button" onClick={retrySession}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
 
   if (isLoading || !user || user.must_change_password) {
     return <PortalSkeleton />;

@@ -79,6 +79,9 @@ class Settings(BaseSettings):
     # Set true behind HTTPS so the refresh cookie is never sent over plain HTTP.
     # Forced on automatically when app_env is production.
     cookie_secure: bool = False
+    # Refresh cookie SameSite. Keep "lax" for same-origin (Caddy / Next rewrites).
+    # Use "none" only for intentional cross-site API hosts (requires Secure / HTTPS).
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     # When true (default), CV download URLs go through the API so MinIO stays private.
     # Set false only if browsers can reach S3_PUBLIC_ENDPOINT_URL (local MinIO).
     cv_download_via_api: bool = True

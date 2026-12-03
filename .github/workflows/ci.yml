@@ -58,7 +58,8 @@ jobs:
         working-directory: apps/web
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      NEXT_PUBLIC_API_URL: http://localhost:8001
+      # Empty = same-origin /api/v1 (required for refresh cookies). Do not set a cross-origin API URL.
+      NEXT_PUBLIC_API_URL: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

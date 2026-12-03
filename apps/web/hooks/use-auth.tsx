@@ -11,6 +11,9 @@ const SESSION_KEY = ["auth", "session"] as const;
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
+  /** True when session restore failed for a non-auth reason (network/proxy), not a confirmed logout. */
+  isSessionError: boolean;
+  retrySession: () => void;
   login: (credentials: LoginRequest) => Promise<User>;
   logout: () => Promise<void>;
   changePassword: (input: ChangePasswordInput) => Promise<User>;
@@ -54,13 +57,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user: session.data ?? null,
-      isLoading: session.isPending,
+      // Keep the portal in a loading state while the first restore is in flight; do not
+      // treat a network/proxy failure as "logged out" (that redirected users to /login).
+      isLoading: session.isPending || (session.isFetching && session.data === undefined),
+      isSessionError: session.isError,
+      retrySession: () => {
+        void session.refetch();
+      },
       login: async (credentials) => (await loginMutation.mutateAsync(credentials)).user,
       logout: () => logoutMutation.mutateAsync(),
       changePassword: async (input) => (await changePasswordMutation.mutateAsync(input)).user,
       isLoggingOut: logoutMutation.isPending,
     }),
-    [session.data, session.isPending, loginMutation, logoutMutation, changePasswordMutation],
+    [session, loginMutation, logoutMutation, changePasswordMutation],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
