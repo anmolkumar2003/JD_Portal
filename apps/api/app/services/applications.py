@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import uuid
@@ -51,7 +52,7 @@ from app.schemas.application import (
 )
 from app.schemas.job import NamedRef
 from app.services.cv_validation import validate_cv
-from app.services.jobs import public_job_conditions
+from app.services.jobs import consume_job_opening, public_job_conditions
 from app.services.salary import (
     candidate_budget,
     current_salary,
@@ -160,7 +161,7 @@ async def apply(
     job = await session.scalar(select(Job).where(Job.slug == slug, *public_job_conditions()))
     if job is None:
         raise AppError(status.HTTP_404_NOT_FOUND, "not_found", "Job not found")
-    validated = validate_cv(cv_bytes)
+    validated = await asyncio.to_thread(validate_cv, cv_bytes)
     stage = await _applied_stage(session, job.org_id)
 
     now = datetime.now(UTC)
@@ -695,6 +696,7 @@ async def apply_stage_change(
     candidate: Candidate,
     current_stage: PipelineStage,
     body: StagePatch,
+    job: Job | None = None,
 ) -> bool:
     """Validate and apply a stage move without committing. Returns False if nothing changed."""
     new_stage = await session.scalar(
@@ -718,6 +720,7 @@ async def apply_stage_change(
     now = datetime.now(UTC)
     previous_stage_id = application.stage_id
     previous_stage_name = current_stage.name
+    previous_status = application.status
     application.stage_id = new_stage.id
     application.stage_entered_at = now
 
@@ -727,6 +730,9 @@ async def apply_stage_change(
     elif new_stage.type == StageType.HIRED:
         application.status = ApplicationStatus.HIRED
         application.rejection_reason = None
+        # Same seat accounting as offer accept (OFFER-05); skip if already hired.
+        if job is not None and previous_status != ApplicationStatus.HIRED:
+            consume_job_opening(job)
     elif application.status == ApplicationStatus.REJECTED:
         application.status = ApplicationStatus.ACTIVE
         application.rejection_reason = None
@@ -757,10 +763,12 @@ async def apply_stage_change(
 async def move_stage(
     session: AsyncSession, user: User, application_id: uuid.UUID, body: StagePatch
 ) -> ApplicationOut:
-    application, candidate, _job, current_stage = await _get_scoped_application(
+    application, candidate, job, current_stage = await _get_scoped_application(
         session, user, application_id
     )
-    if await apply_stage_change(session, user, application, candidate, current_stage, body):
+    if await apply_stage_change(
+        session, user, application, candidate, current_stage, body, job=job
+    ):
         await session.commit()
         # PIPE-03: stage-triggered email (best-effort; never fails the stage move)
         try:

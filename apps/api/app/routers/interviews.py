@@ -2,8 +2,8 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
@@ -33,10 +33,33 @@ class InterviewCreate(BaseModel):
     location: str | None = None
 
 
+class InterviewPatch(BaseModel):
+    scheduled_at: datetime | None = None
+    duration_min: int | None = Field(default=None, ge=15, le=480)
+    meeting_link: Annotated[str, StringConstraints(max_length=500)] | None = None
+    location: Annotated[str, StringConstraints(max_length=300)] | None = None
+    reason: Annotated[str, StringConstraints(max_length=500)] | None = None
+
+
+class InterviewCancelIn(BaseModel):
+    reason: Annotated[str, StringConstraints(max_length=500)] | None = None
+
+
 class ScorecardIn(BaseModel):
     ratings: dict[str, Any]
     comments: str | None = None
     recommendation: Recommendation
+
+
+@router.get("")
+async def list_interviews(
+    user: CurrentUser,
+    session: Session,
+    application_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> list[dict[str, Any]]:
+    return await interviews_service.list_interviews(
+        session, user, application_id=application_id
+    )
 
 
 @router.post("")
@@ -61,6 +84,35 @@ async def create_interview(
 @router.get("/mine")
 async def my_interviews(user: CurrentUser, session: Session) -> list[dict[str, Any]]:
     return await interviews_service.my_interviews(session, user)
+
+
+@router.patch("/{interview_id}")
+async def reschedule_interview(
+    interview_id: uuid.UUID, body: InterviewPatch, user: Scheduler, session: Session
+) -> dict[str, Any]:
+    return await interviews_service.reschedule_interview(
+        session,
+        user,
+        interview_id,
+        scheduled_at=body.scheduled_at,
+        duration_min=body.duration_min,
+        meeting_link=body.meeting_link,
+        location=body.location,
+        reason=body.reason,
+    )
+
+
+@router.post("/{interview_id}/cancel")
+async def cancel_interview(
+    interview_id: uuid.UUID,
+    user: Scheduler,
+    session: Session,
+    body: InterviewCancelIn | None = None,
+) -> dict[str, Any]:
+    payload = body or InterviewCancelIn()
+    return await interviews_service.cancel_interview(
+        session, user, interview_id, reason=payload.reason
+    )
 
 
 @router.post("/{interview_id}/scorecard")

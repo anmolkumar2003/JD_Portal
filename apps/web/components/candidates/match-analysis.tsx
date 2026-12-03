@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ScoreMetric } from "@/components/candidates/score-metric";
 import { EmptyState } from "@/components/empty-state";
@@ -72,8 +72,25 @@ export function MatchAnalysis({ applicationId }: MatchAnalysisProps) {
   const analysis = useQuery({
     queryKey: ["applications", "analysis", applicationId],
     queryFn: () => api.applications.analysis(applicationId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.parsed_profile?.parse_status;
+      return status === "pending" || status === "processing" ? 3000 : false;
+    },
   });
   const finalScore = useApplicationFinalScore(applicationId);
+  const prevParseStatus = useRef<string | null>(null);
+
+  useEffect(() => {
+    const status = analysis.data?.parsed_profile?.parse_status ?? null;
+    if (
+      status === "done" &&
+      (prevParseStatus.current === "pending" || prevParseStatus.current === "processing")
+    ) {
+      void queryClient.invalidateQueries({ queryKey: ["applications", "detail", applicationId] });
+      void queryClient.invalidateQueries({ queryKey: ["applications", "list"] });
+    }
+    if (status) prevParseStatus.current = status;
+  }, [analysis.data?.parsed_profile?.parse_status, applicationId, queryClient]);
 
   const [editJson, setEditJson] = useState<string | null>(null);
   const [useJsonEditor, setUseJsonEditor] = useState(false);
@@ -188,18 +205,24 @@ export function MatchAnalysis({ applicationId }: MatchAnalysisProps) {
       <EmptyState
         icon={Loader2}
         title={status === "pending" ? "CV queued for analysis" : "Analyzing CV…"}
-        description="Scores are advisory. This usually finishes within a minute."
+        description="Scores are advisory. This page refreshes automatically; usually finishes within a minute."
         action={
-          data.document_id ? (
-            <Button
-              variant="outline"
-              onClick={() => reprocess.mutate(data.document_id!)}
-              disabled={reprocess.isPending}
-            >
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => void analysis.refetch()}>
               <RefreshCw className="h-4 w-4" aria-hidden />
-              Refresh status
+              Check now
             </Button>
-          ) : undefined
+            {data.document_id ? (
+              <Button
+                variant="outline"
+                onClick={() => reprocess.mutate(data.document_id!)}
+                disabled={reprocess.isPending}
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Reprocess
+              </Button>
+            ) : null}
+          </div>
         }
       />
     );

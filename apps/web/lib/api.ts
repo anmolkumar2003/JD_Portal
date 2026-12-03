@@ -13,7 +13,6 @@ import type {
   CandidateDraft,
   CandidateOut,
   CandidatePatchInput,
-  CandidateTagsOut,
   CvParseOut,
   DraftCommitIn,
   DraftCommitOut,
@@ -47,6 +46,7 @@ import type {
   PublicJobListItem,
   PublicJobListParams,
   RequirementsInput,
+  RescoreOut,
   ShortlistOut,
   StagePatchInput,
   StageRef,
@@ -70,6 +70,14 @@ import type {
   SavedFilterIn,
   SavedFilterOut,
   SearchResult,
+  OfferCreateInput,
+  OfferOut,
+  InterviewCreateInput,
+  InterviewOut,
+  InterviewPatchInput,
+  ScorecardInput,
+  RequisitionCreateInput,
+  RequisitionOut,
 } from "@/types/api";
 
 // Always same-origin: next.config.mjs (dev) or Caddy/Vercel rewrites forward /api/v1 to the API.
@@ -417,8 +425,67 @@ export const api = {
       request<Job>(jobPath(id), { method: "PATCH", body }),
     replaceRequirements: (id: string, body: RequirementsInput) =>
       request<Job>(jobPath(id, "/requirements"), { method: "PUT", body }),
+    rescore: (id: string) => request<RescoreOut>(jobPath(id, "/rescore"), { method: "POST" }),
     publish: (id: string) => request<Job>(jobPath(id, "/publish"), { method: "POST" }),
     close: (id: string) => request<Job>(jobPath(id, "/close"), { method: "POST" }),
+  },
+  offers: {
+    list: (params: { application_id?: string } = {}) =>
+      request<OfferOut[]>(withQuery("/api/v1/offers", params)),
+    create: (body: OfferCreateInput) =>
+      request<OfferOut>("/api/v1/offers", { method: "POST", body }),
+    submit: (id: string) =>
+      request<OfferOut>(`/api/v1/offers/${encodeURIComponent(id)}/submit`, { method: "POST" }),
+    approve: (id: string) =>
+      request<OfferOut>(`/api/v1/offers/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+    send: (id: string) =>
+      request<OfferOut>(`/api/v1/offers/${encodeURIComponent(id)}/send`, { method: "POST" }),
+    accept: (id: string) =>
+      request<OfferOut>(`/api/v1/offers/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  },
+  interviews: {
+    list: (params: { application_id?: string } = {}) =>
+      request<InterviewOut[]>(withQuery("/api/v1/interviews", params)),
+    mine: () => request<InterviewOut[]>("/api/v1/interviews/mine"),
+    create: (body: InterviewCreateInput) =>
+      request<InterviewOut>("/api/v1/interviews", { method: "POST", body }),
+    patch: (id: string, body: InterviewPatchInput) =>
+      request<InterviewOut>(`/api/v1/interviews/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body,
+      }),
+    cancel: (id: string, body?: { reason?: string | null }) =>
+      request<InterviewOut>(`/api/v1/interviews/${encodeURIComponent(id)}/cancel`, {
+        method: "POST",
+        body: body ?? {},
+      }),
+    submitScorecard: (id: string, body: ScorecardInput) =>
+      request<{ interview_id: string; submitted_at: string }>(
+        `/api/v1/interviews/${encodeURIComponent(id)}/scorecard`,
+        { method: "POST", body },
+      ),
+  },
+  requisitions: {
+    list: () => request<RequisitionOut[]>("/api/v1/requisitions"),
+    create: (body: RequisitionCreateInput) =>
+      request<RequisitionOut>("/api/v1/requisitions", { method: "POST", body }),
+    submit: (id: string) =>
+      request<RequisitionOut>(`/api/v1/requisitions/${encodeURIComponent(id)}/submit`, {
+        method: "POST",
+      }),
+    approve: (id: string) =>
+      request<RequisitionOut>(`/api/v1/requisitions/${encodeURIComponent(id)}/approve`, {
+        method: "POST",
+      }),
+    reject: (id: string) =>
+      request<RequisitionOut>(`/api/v1/requisitions/${encodeURIComponent(id)}/reject`, {
+        method: "POST",
+      }),
+    convertToJob: (id: string) =>
+      request<{ requisition_id: string; job_id: string }>(
+        `/api/v1/requisitions/${encodeURIComponent(id)}/convert-to-job`,
+        { method: "POST" },
+      ),
   },
   applications: {
     list: (params: ApplicationListParams = {}) =>
@@ -532,11 +599,12 @@ export const api = {
         body,
       }),
     setTags: (id: string, tags: string[]) =>
-      request<CandidateTagsOut>(`/api/v1/candidates/${encodeURIComponent(id)}`, {
+      request<CandidateOut>(`/api/v1/candidates/${encodeURIComponent(id)}`, {
         method: "PATCH",
         body: { tags },
       }),
   },
+
   users: {
     lookup: () => request<UserRef[]>("/api/v1/users/lookup"),
     list: () => request<Page<User>>(withQuery("/api/v1/users", { page_size: 100 })),

@@ -95,3 +95,14 @@ export function useCloseJob() {
   const onSaved = useJobCacheUpdate();
   return useMutation({ mutationFn: api.jobs.close, onSuccess: onSaved });
 }
+
+export function useRescoreJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.jobs.rescore,
+    onSuccess: (_data, jobId) => {
+      void queryClient.invalidateQueries({ queryKey: jobKeys.detail(jobId) });
+      void queryClient.invalidateQueries({ queryKey: ["applications"] });
+    },
+  });
+}

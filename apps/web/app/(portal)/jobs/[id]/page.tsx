@@ -1,8 +1,9 @@
 "use client";
 
-import { ExternalLink, FileQuestion, Loader2, Pencil, Send, XCircle } from "lucide-react";
+import { ExternalLink, FileQuestion, Loader2, Pencil, RefreshCw, Send, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { toast } from "sonner";
 
 import { PipelineBoard } from "@/components/candidates/pipeline-board";
 import { EmptyState } from "@/components/empty-state";
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
-import { useCloseJob, useJob, usePublishJob } from "@/hooks/use-jobs";
+import { useCloseJob, useJob, usePublishJob, useRescoreJob } from "@/hooks/use-jobs";
 import { ApiError, publicJobUrl } from "@/lib/api";
 import { canManageJobs } from "@/lib/permissions";
 
@@ -38,6 +39,7 @@ export default function JobDetailPage() {
   const job = useJob(id);
   const publish = usePublishJob();
   const close = useCloseJob();
+  const rescore = useRescoreJob();
 
   if (job.isPending) return <JobDetailSkeleton />;
 
@@ -72,8 +74,8 @@ export default function JobDetailPage() {
   const canEdit = canManageJobs(user?.role);
   const canPublish = canEdit && (data.status === "draft" || data.status === "on_hold");
   const canClose = canEdit && data.status !== "closed" && data.status !== "filled";
-  const actionError = publish.error ?? close.error;
-  const busy = publish.isPending || close.isPending;
+  const actionError = publish.error ?? close.error ?? rescore.error;
+  const busy = publish.isPending || close.isPending || rescore.isPending;
 
   const onClose = () => {
     if (window.confirm(`Close "${data.title}"? It will no longer accept applications.`)) {
@@ -112,6 +114,28 @@ export default function JobDetailPage() {
                   <Pencil aria-hidden />
                   Edit
                 </Link>
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  rescore.mutate(data.id, {
+                    onSuccess: (result) => {
+                      toast.success(
+                        result.status === "done"
+                          ? "Match scores recalculated"
+                          : "Match score refresh queued",
+                      );
+                    },
+                  });
+                }}
+              >
+                {rescore.isPending ? (
+                  <Loader2 className="animate-spin" aria-hidden />
+                ) : (
+                  <RefreshCw aria-hidden />
+                )}
+                Recalculate scores
               </Button>
               {canClose && (
                 <Button variant="outline" onClick={onClose} disabled={busy}>

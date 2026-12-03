@@ -142,17 +142,6 @@ type SalaryFormSlice = {
   negotiable: boolean;
 };
 
-/** Fields HR must fill before a candidate can be saved (B3). Order = order on the page. */
-export const REQUIRED_FIELDS = [
-  "first_name",
-  "last_name",
-  "email",
-  "phone",
-  "job_id",
-] as const satisfies readonly (keyof CandidateFormValues)[];
-
-export type RequiredField = (typeof REQUIRED_FIELDS)[number];
-
 /** Field -> first error message, for the review table's per-row "Incomplete" state. */
 export function rowErrors(values: CandidateFormValues): Partial<Record<string, string>> {
   const result = candidateFormSchema.safeParse(values);

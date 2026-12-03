@@ -415,29 +415,6 @@ def _excel_row_from_parts(
     }
 
 
-async def _excel_row(
-    session: AsyncSession,
-    application: Application,
-    candidate: Candidate,
-    job: Job,
-    stage: PipelineStage,
-    match_score: int | None,
-) -> dict[str, Any]:
-    ats = await _latest_ats(session, candidate.id)
-    ratings = await _interview_ratings(session, application.id)
-    dept = await _department_name(session, candidate, job)
-    return _excel_row_from_parts(
-        application,
-        candidate,
-        job,
-        stage,
-        match_score=match_score,
-        ats=ats,
-        ratings=ratings,
-        department=dept,
-    )
-
-
 async def export_excel(
     session: AsyncSession,
     user: User,

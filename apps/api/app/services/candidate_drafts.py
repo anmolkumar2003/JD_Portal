@@ -9,6 +9,7 @@ Drafts that are cancelled, committed or expired lose their DB rows and storage o
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import uuid
@@ -152,7 +153,7 @@ async def upload_draft_file(
             f"A draft can hold up to {MAX_DRAFT_FILES} CVs.",
         )
 
-    validated = validate_cv(data)
+    validated = await asyncio.to_thread(validate_cv, data)
     safe_name = _safe_file_name(file_name, validated.extension)
     try:
         preview = await parse_cv_preview(data, safe_name, validated)

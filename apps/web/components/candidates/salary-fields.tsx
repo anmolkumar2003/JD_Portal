@@ -6,7 +6,7 @@ import { QuickFillBadge } from "@/components/candidates/quick-fill-context";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { SALARY_CURRENCIES } from "@/lib/quick-fill";
+import { SALARY_CURRENCIES } from "@/lib/salary";
 import type { SalaryUnit } from "@/types/api";
 
 export type SalaryFormSlice = {

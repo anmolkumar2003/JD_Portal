@@ -736,11 +736,6 @@ export interface NoteCreateInput {
   application_id?: string | null;
 }
 
-export interface CandidateTagsOut {
-  id: string;
-  tags: string[];
-}
-
 export interface ShortlistOut {
   application_id: string;
   is_shortlisted: boolean;
@@ -938,4 +933,117 @@ export interface QuickParseOut {
   /** Short pieces of the text that no rule understood. */
   ignored: string[];
   truncated: boolean;
+}
+
+export type OfferStatus =
+  | "draft"
+  | "pending_approval"
+  | "approved"
+  | "sent"
+  | "accepted"
+  | "declined"
+  | "withdrawn";
+
+export interface OfferOut {
+  id: string;
+  application_id: string;
+  designation: string;
+  ctc_breakdown: Record<string, unknown>;
+  joining_date: string | null;
+  status: OfferStatus;
+  approval_chain: Array<Record<string, unknown>>;
+  document_id: string | null;
+  sent_at: string | null;
+  responded_at: string | null;
+  created_by: string;
+  created_at: string | null;
+  candidate_id?: string;
+  job_title?: string;
+  job_openings?: number;
+  job_status?: string;
+}
+
+export interface OfferCreateInput {
+  application_id: string;
+  designation: string;
+  ctc_breakdown?: Record<string, unknown>;
+  joining_date?: string | null;
+  approval_chain?: Array<Record<string, unknown>>;
+}
+
+export interface RescoreOut {
+  job_id: string;
+  status: string;
+}
+
+export type InterviewRoundType = "phone" | "technical" | "managerial" | "hr";
+export type InterviewRoundMode = "video" | "onsite";
+export type InterviewScheduleStatus = "scheduled" | "completed" | "cancelled" | "rescheduled";
+
+export interface InterviewOut {
+  id: string;
+  application_id: string;
+  round_name: string;
+  type?: InterviewRoundType;
+  mode?: InterviewRoundMode;
+  scheduled_at: string;
+  duration_min?: number;
+  meeting_link?: string | null;
+  location?: string | null;
+  status: InterviewScheduleStatus | string;
+  candidate?: string;
+  candidate_id?: string;
+  job_title?: string;
+}
+
+export interface InterviewCreateInput {
+  application_id: string;
+  round_name: string;
+  type: InterviewRoundType;
+  mode: InterviewRoundMode;
+  scheduled_at: string;
+  duration_min?: number;
+  panel_user_ids?: string[];
+  meeting_link?: string | null;
+  location?: string | null;
+}
+
+export interface InterviewPatchInput {
+  scheduled_at?: string | null;
+  duration_min?: number | null;
+  meeting_link?: string | null;
+  location?: string | null;
+  reason?: string | null;
+}
+
+export interface ScorecardInput {
+  ratings: Record<string, unknown>;
+  comments?: string | null;
+  recommendation: InterviewRecommendation;
+}
+
+export type RequisitionStatus = "draft" | "pending" | "approved" | "rejected";
+
+export interface RequisitionOut {
+  id: string;
+  title: string;
+  status: RequisitionStatus;
+  headcount: number;
+  department_id?: string | null;
+  budget_min?: string | null;
+  budget_max?: string | null;
+  justification?: string | null;
+  requested_by?: string;
+  approved_by?: string | null;
+  approved_at?: string | null;
+  created_at?: string | null;
+}
+
+export interface RequisitionCreateInput {
+  title: string;
+  department_id?: string | null;
+  headcount?: number;
+  budget_min?: number | null;
+  budget_max?: number | null;
+  justification?: string | null;
 }

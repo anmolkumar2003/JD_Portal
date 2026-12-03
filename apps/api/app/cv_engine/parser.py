@@ -548,18 +548,27 @@ def segment_sections(text: str) -> dict[str, str]:
     return {key: "\n".join(vals).strip() for key, vals in sections.items() if vals}
 
 
+_NLP_CACHE: dict[str, Any] = {}
+
+
 def _load_nlp() -> Any | None:
+    """Load spaCy once per process (same pattern as quick_fill/text.py)."""
+    if "nlp" in _NLP_CACHE:
+        return _NLP_CACHE["nlp"]
+    nlp: Any | None = None
     try:
         import spacy
 
         try:
-            return spacy.load("en_core_web_sm")
+            nlp = spacy.load("en_core_web_sm")
         except OSError:
             logger.warning("spacy_model_missing_en_core_web_sm")
-            return None
+            nlp = None
     except ImportError:
         logger.warning("spacy_not_installed")
-        return None
+        nlp = None
+    _NLP_CACHE["nlp"] = nlp
+    return nlp
 
 
 def _first_person_name(nlp: Any, text: str) -> str | None:

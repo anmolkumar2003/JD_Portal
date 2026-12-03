@@ -119,11 +119,6 @@ class CandidateOut(BaseModel):
     offered_salary: SalaryOut
 
 
-class CandidateTagsOut(BaseModel):
-    id: UUID
-    tags: list[str]
-
-
 class ShortlistPatch(BaseModel):
     """Explicit value, or omit to toggle."""
 

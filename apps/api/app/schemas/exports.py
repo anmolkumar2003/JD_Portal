@@ -17,9 +17,3 @@ class PdfSummaryRequest(PdfSummaryOptions):
     """One or more applications; a single PDF for one id, otherwise a ZIP."""
 
     application_ids: list[UUID] = Field(min_length=1, max_length=200)
-
-
-class ExcelExportRequest(BaseModel):
-    """Optional explicit selection; when empty, current filters are used."""
-
-    application_ids: list[UUID] = Field(default_factory=list, max_length=5000)

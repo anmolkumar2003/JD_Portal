@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import uuid
@@ -373,7 +374,7 @@ async def stage_manual_candidate(
         )
 
     if cv_bytes:
-        validated = validate_cv(cv_bytes)
+        validated = await asyncio.to_thread(validate_cv, cv_bytes)
         document_id = uuid.uuid4()
         storage_key = f"{user.org_id}/{candidate.id}/{document_id}.{validated.extension}"
         await session.execute(
@@ -443,15 +444,11 @@ async def create_manual_candidate(
     return result
 
 
-async def parse_cv_preview(
-    cv_bytes: bytes, file_name: str | None, validated: ValidatedFile | None = None
+def _parse_cv_preview_sync(
+    cv_bytes: bytes, file_name: str | None, validated: ValidatedFile | None
 ) -> CvParseOut:
-    """Extract autofill fields from a CV without saving anything.
-
-    Pass `validated` when the caller already ran `validate_cv` (avoids a second virus scan).
-    """
+    """CPU-bound CV validate/extract/parse — run via asyncio.to_thread from async callers."""
     from app.cv_engine import RuleBasedParser, extract_text
-
     from app.cv_engine.parser import AUTOFILL_MIN_CONFIDENCE
 
     validated = validated or validate_cv(cv_bytes)
@@ -486,6 +483,17 @@ async def parse_cv_preview(
         skills=list(parsed.skills[:40]) if ok("skills") else [],
         confidence=dict(parsed.confidence),
     )
+
+
+async def parse_cv_preview(
+    cv_bytes: bytes, file_name: str | None, validated: ValidatedFile | None = None
+) -> CvParseOut:
+    """Extract autofill fields from a CV without saving anything.
+
+    Pass `validated` when the caller already ran `validate_cv` (avoids a second virus scan).
+    Heavy work runs in a worker thread so the event loop stays responsive.
+    """
+    return await asyncio.to_thread(_parse_cv_preview_sync, cv_bytes, file_name, validated)
 
 
 async def find_duplicates(

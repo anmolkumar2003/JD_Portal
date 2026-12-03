@@ -2,12 +2,12 @@ import uuid
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
-from app.core.deps import require_roles
+from app.core.deps import CurrentUser, require_roles
 from app.models import User
 from app.models.enums import UserRole
 from app.services import offers as offers_service
@@ -36,6 +36,15 @@ class OfferCreate(BaseModel):
     ctc_breakdown: dict[str, Any] = Field(default_factory=dict)
     joining_date: date | None = None
     approval_chain: list[dict[str, Any]] = Field(default_factory=list)
+
+
+@router.get("")
+async def list_offers(
+    user: CurrentUser,
+    session: Session,
+    application_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> list[dict[str, Any]]:
+    return await offers_service.list_offers(session, user, application_id=application_id)
 
 
 @router.post("")

@@ -9,11 +9,10 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import storage
 from app.core.config import get_settings
-from app.models import Application, Candidate, Document
+from app.models import Application, Candidate
 from app.models.enums import ApplicationStatus
-from app.services.compliance import write_audit
+from app.services.compliance import scrub_candidate_pii, write_audit
 
 logger = logging.getLogger(__name__)
 
@@ -56,28 +55,7 @@ async def run_retention_rejected(session: AsyncSession) -> dict[str, int | bool 
         candidate = await session.get(Candidate, candidate_id)
         if candidate is None:
             continue
-        docs = list(
-            await session.scalars(select(Document).where(Document.candidate_id == candidate_id))
-        )
-        for doc in docs:
-            try:
-                await storage.delete_object(doc.storage_key)
-            except OSError:
-                logger.warning(
-                    "retention_delete_object_failed key=%s", doc.storage_key, exc_info=True
-                )
-
-        candidate.first_name = "Anonymized"
-        candidate.last_name = "Candidate"
-        candidate.email = f"anon-{candidate.id}@invalid.local"
-        candidate.phone = None
-        candidate.linkedin_url = None
-        candidate.portfolio_url = None
-        candidate.current_company = None
-        candidate.current_location = None
-        candidate.anonymized_at = now
-        candidate.deleted_at = now
-
+        await scrub_candidate_pii(session, candidate, soft_delete=True, now=now)
         await write_audit(
             session,
             actor_id=None,

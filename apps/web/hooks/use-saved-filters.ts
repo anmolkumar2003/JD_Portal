@@ -26,17 +26,6 @@ export function useCreateSavedFilter() {
   });
 }
 
-export function useUpdateSavedFilter() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: SavedFilterIn }) =>
-      api.savedFilters.update(id, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: savedFilterKeys.all });
-    },
-  });
-}
-
 export function useDeleteSavedFilter() {
   const queryClient = useQueryClient();
   return useMutation({

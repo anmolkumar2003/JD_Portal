@@ -5,7 +5,6 @@ import { ImageUp, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Brand } from "@/components/brand";
 import { ErrorState } from "@/components/error-state";
 import { AdminOnly } from "@/components/settings/admin-only";
 import { Button } from "@/components/ui/button";
@@ -119,8 +118,20 @@ function OrganizationForm({ settings }: { settings: OrgSettings }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-3 rounded-md border bg-muted/40 p-4">
-            <Brand name={settings.name} logoUrl={settings.logo_data_url} />
+          <div className="flex items-center gap-4 rounded-md border bg-muted/40 p-4">
+            {/* Larger preview so the mark is obvious next to the company name. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={settings.logo_data_url || "/brand/ca-plus-tech-mark.png"}
+              alt={`${settings.name} logo`}
+              className="h-16 w-16 shrink-0 object-contain"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{settings.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {settings.logo_data_url ? "Custom logo in use" : "Using default brand mark"}
+              </p>
+            </div>
           </div>
           <input
             ref={fileInput}

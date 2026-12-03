@@ -14,8 +14,10 @@ import { CvViewer } from "@/components/candidates/cv-viewer";
 import { DeleteCandidateDialog } from "@/components/candidates/delete-candidate-dialog";
 import { EmailComposer } from "@/components/candidates/email-composer";
 import { InterviewRatings } from "@/components/candidates/interview-ratings";
+import { InterviewSchedulePanel } from "@/components/candidates/interview-schedule-panel";
 import { MatchAnalysis } from "@/components/candidates/match-analysis";
 import { NotesPanel } from "@/components/candidates/notes-panel";
+import { OfferPanel } from "@/components/candidates/offer-panel";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -25,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApplication, useApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/hooks/use-auth";
 import { useAnonymizeCandidate, useDeleteCandidate } from "@/hooks/use-candidates";
+import { useConfig } from "@/hooks/use-config";
 import { ApiError } from "@/lib/api";
 import { canManageJobs } from "@/lib/permissions";
 
@@ -45,6 +48,7 @@ function CandidateProfileContent() {
   const searchParams = useSearchParams();
   const applicationParam = searchParams.get("application");
   const { user } = useAuth();
+  const { features } = useConfig();
   const canEmail = canManageJobs(user?.role);
   const deleteCandidate = useDeleteCandidate();
   const anonymizeCandidate = useAnonymizeCandidate();
@@ -135,6 +139,7 @@ function CandidateProfileContent() {
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="notes">Notes</TabsTrigger>
           <TabsTrigger value="interviews">Interviews</TabsTrigger>
+          {features.offers && <TabsTrigger value="offers">Offers</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="pt-4">
           <CandidateOverview application={data} onEmail={openEmail} />
@@ -148,9 +153,18 @@ function CandidateProfileContent() {
         <TabsContent value="notes" className="pt-4">
           <NotesPanel application={data} onEmail={openEmail} />
         </TabsContent>
-        <TabsContent value="interviews" className="pt-4">
+        <TabsContent value="interviews" className="space-y-8 pt-4">
+          {features.interviews && <InterviewSchedulePanel applicationId={data.id} />}
           <InterviewRatings applicationId={data.id} />
         </TabsContent>
+        {features.offers && (
+          <TabsContent value="offers" className="pt-4">
+            <OfferPanel
+              applicationId={data.id}
+              defaultDesignation={data.job?.name ?? ""}
+            />
+          </TabsContent>
+        )}
         <TabsContent value="timeline" className="pt-4">
           <ActivityTimeline candidateId={data.candidate.id} />
         </TabsContent>

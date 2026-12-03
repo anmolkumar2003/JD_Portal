@@ -1,6 +1,16 @@
 "use client";
 
-import { Briefcase, Globe, LayoutDashboard, Settings, Users, type LucideIcon } from "lucide-react";
+import {
+  Briefcase,
+  CalendarDays,
+  ClipboardList,
+  FileSignature,
+  Globe,
+  LayoutDashboard,
+  Settings,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -20,6 +30,14 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/jobs", label: "Jobs", icon: Briefcase },
   { href: "/candidates", label: "Candidates", icon: Users },
+  { href: "/interviews", label: "Interviews", icon: CalendarDays, feature: "interviews" },
+  { href: "/offers", label: "Offers", icon: FileSignature, feature: "offers" },
+  {
+    href: "/requisitions",
+    label: "Requisitions",
+    icon: ClipboardList,
+    feature: "requisitions",
+  },
   {
     href: "/careers",
     label: "Careers site",

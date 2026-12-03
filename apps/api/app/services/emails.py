@@ -30,6 +30,7 @@ from app.schemas.comms import (
     EmailTemplateIn,
     EmailTemplateOut,
 )
+from app.services.candidate_actions import _accessible_candidate
 from app.services.org import org_display_name
 from app.workers.tasks import send_email
 
@@ -105,9 +106,7 @@ async def _context(
 
 
 async def send_candidate_email(session: AsyncSession, user: User, body: EmailSendIn) -> EmailLogOut:
-    candidate = await session.get(Candidate, body.candidate_id)
-    if candidate is None or candidate.org_id != user.org_id:
-        raise AppError(status.HTTP_404_NOT_FOUND, "not_found", "Candidate not found")
+    candidate = await _accessible_candidate(session, user, body.candidate_id)
     ctx = await _context(session, body.candidate_id, body.application_id)
     subject = render_template(body.subject, ctx)
     content = render_template(body.body, ctx)
@@ -148,9 +147,8 @@ async def send_candidate_email(session: AsyncSession, user: User, body: EmailSen
 async def list_candidate_emails(
     session: AsyncSession, user: User, candidate_id: uuid.UUID
 ) -> list[EmailLogOut]:
-    candidate = await session.get(Candidate, candidate_id)
-    if candidate is None or candidate.org_id != user.org_id:
-        raise AppError(status.HTTP_404_NOT_FOUND, "not_found", "Candidate not found")
+    # AUTH-06: same record-level gate as notes/timeline (org-wide vs assigned jobs).
+    await _accessible_candidate(session, user, candidate_id)
     rows = await session.scalars(
         select(EmailLog)
         .where(EmailLog.candidate_id == candidate_id)

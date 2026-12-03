@@ -22,7 +22,6 @@ from app.schemas.candidate_actions import (
     BulkFailure,
     CandidateOut,
     CandidatePatch,
-    CandidateTagsOut,
     NoteCreate,
     NoteOut,
     ShortlistOut,
@@ -216,30 +215,6 @@ def _candidate_out(candidate: Candidate) -> CandidateOut:
     )
 
 
-async def set_candidate_tags(
-    session: AsyncSession, user: User, candidate_id: uuid.UUID, tags: list[str]
-) -> CandidateTagsOut:
-    candidate = await _accessible_candidate(session, user, candidate_id)
-    new_tags = normalize_tags(tags)
-    _check_tag_count(new_tags)
-    old_tags = list(candidate.tags or [])
-    if new_tags != old_tags:
-        candidate.tags = new_tags
-        session.add(
-            ActivityLog(
-                candidate_id=candidate.id,
-                actor_id=user.id,
-                action="candidate.tags_updated",
-                meta={
-                    "added": [t for t in new_tags if t not in old_tags],
-                    "removed": [t for t in old_tags if t not in new_tags],
-                },
-            )
-        )
-        await session.commit()
-    return CandidateTagsOut(id=candidate.id, tags=new_tags)
-
-
 async def update_candidate(
     session: AsyncSession, user: User, candidate_id: uuid.UUID, body: CandidatePatch
 ) -> CandidateOut:
@@ -389,7 +364,7 @@ async def bulk_action(
 
     for application_id in dict.fromkeys(body.ids):
         try:
-            application, candidate, _job, stage = await _get_scoped_application(
+            application, candidate, job, stage = await _get_scoped_application(
                 session, user, application_id
             )
             if body.action == BulkActionType.TAG:
@@ -413,6 +388,7 @@ async def bulk_action(
                     candidate,
                     stage,
                     StagePatch(stage_id=target, reason=payload.reason),
+                    job=job,
                 )
             succeeded.append(application_id)
         except AppError as exc:

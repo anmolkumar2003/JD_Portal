@@ -20,8 +20,8 @@ RUN apt-get update \
 COPY pyproject.toml ./
 RUN python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; \
 print('\n'.join(p['dependencies'] + p['optional-dependencies']['dev']))" > /tmp/requirements.txt \
-    && pip install -r /tmp/requirements.txt \
-    && python -m spacy download en_core_web_sm \
+    && pip install --default-timeout=300 --retries 10 -r /tmp/requirements.txt \
+    && PIP_DEFAULT_TIMEOUT=300 PIP_RETRIES=10 python -m spacy download en_core_web_sm \
     && rm /tmp/requirements.txt
 
 RUN useradd --create-home --uid 1000 app

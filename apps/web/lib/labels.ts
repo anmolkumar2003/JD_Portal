@@ -5,7 +5,6 @@ import type {
   InterviewRecommendation,
   JobStatus,
   Role,
-  StageType,
   TeamRole,
   WorkMode,
 } from "@/types/api";
@@ -43,16 +42,6 @@ export const TEAM_ROLE_LABELS: Record<TeamRole, string> = {
   recruiter: "Recruiter",
   interviewer: "Interviewer",
   manager: "Hiring manager",
-};
-
-export const STAGE_TYPE_LABELS: Record<StageType, string> = {
-  applied: "Applied",
-  screening: "Screening",
-  interview: "Interview",
-  offer: "Offer",
-  hired: "Hired",
-  rejected: "Rejected",
-  custom: "Custom",
 };
 
 export const RECOMMENDATION_LABELS: Record<InterviewRecommendation, string> = {

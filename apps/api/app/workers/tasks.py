@@ -8,6 +8,7 @@ from email.utils import formataddr
 from app.core.config import get_settings
 from app.core.db import SessionLocal, sync_session
 from app.services.cv_processing import process_document_sync, rescore_job_sync
+from app.services.digest import send_daily_digests
 from app.services.draft_cleanup import cleanup_expired_drafts_sync
 from app.services.retention import run_retention_rejected
 from app.services.storage_cleanup import cleanup_orphan_storage_sync
@@ -96,3 +97,14 @@ def cleanup_expired_drafts() -> dict[str, int]:
     """Delete Add Candidate drafts older than 24h together with their MinIO objects (hourly)."""
     with sync_session() as session:
         return cleanup_expired_drafts_sync(session)
+
+
+@celery_app.task(name="send_daily_digests")
+def send_daily_digests_task() -> dict[str, int]:
+    """COMM-03: morning digest for recruiters/admins (ENABLE_EMAIL_DIGESTS)."""
+
+    async def _run() -> dict[str, int]:
+        async with SessionLocal() as session:
+            return await send_daily_digests(session)
+
+    return asyncio.run(_run())

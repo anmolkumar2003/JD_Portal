@@ -71,6 +71,13 @@ async def approve_requisition(
     return await requisitions_service.approve_requisition(session, user, req_id)
 
 
+@router.post("/{req_id}/reject")
+async def reject_requisition(
+    req_id: uuid.UUID, user: Requester, session: Session
+) -> dict[str, Any]:
+    return await requisitions_service.reject_requisition(session, user, req_id)
+
+
 @router.post("/{req_id}/convert-to-job")
 async def convert_to_job(req_id: uuid.UUID, user: Requester, session: Session) -> dict[str, Any]:
     return await requisitions_service.convert_to_job(session, user, req_id)

@@ -4,10 +4,18 @@ Run it once for the super_admin and once for the hr_admin on a fresh install. Th
 public sign-up; every other account is created from Settings > Users.
 
 Non-interactive use (for automation):
-    python -m app.cli.init_admin --email a@b.com --name "A B" --role hr_admin \
+    # Chosen password (read from a file — never pass the password on the argv):
+    python -m app.cli.init_admin --email a@b.com --name "A B" --role super_admin \\
+        --password-from-file /run/secrets/admin.pass
+
+    # Generated temporary password:
+    python -m app.cli.init_admin --email a@b.com --name "A B" --role hr_admin \\
         --generate-password --password-file /run/secrets/a.txt
+
 A generated password is never printed unless --show-password is passed; with --password-file
 it is written to that file (mode 600) and the account must change it at first sign-in.
+A password supplied via --password-from-file is hashed with Argon2 and does not force a
+first-login change.
 """
 
 import argparse
@@ -17,7 +25,6 @@ import os
 import sys
 from pathlib import Path
 
-from email_validator import EmailNotValidError, validate_email
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +33,7 @@ from app.core.security import generate_password, hash_password, password_problem
 from app.models import User
 from app.models.enums import UserRole
 from app.reference_data import ensure_org, ensure_reference_data
+from app.schemas.email import normalize_portal_email
 from app.services.compliance import write_audit
 
 ROLES = (UserRole.SUPER_ADMIN, UserRole.HR_ADMIN, UserRole.RECRUITER)
@@ -41,12 +49,31 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--name")
     parser.add_argument("--role", choices=[r.value for r in ROLES])
     parser.add_argument("--generate-password", action="store_true")
-    parser.add_argument("--password-file", type=Path)
+    parser.add_argument(
+        "--password-from-file",
+        type=Path,
+        help="Read the account password from this file (trailing newline stripped)",
+    )
+    parser.add_argument(
+        "--password-file",
+        type=Path,
+        help="Write a generated temporary password here (mode 600)",
+    )
     parser.add_argument("--show-password", action="store_true")
     parser.add_argument(
         "--reset", action="store_true", help="Reset the password if the account already exists"
     )
     return parser.parse_args(argv)
+
+
+def _read_password_file(path: Path) -> str:
+    try:
+        password = path.read_text(encoding="utf-8").strip("\r\n")
+    except OSError as exc:
+        raise InitAdminError(f"Cannot read password file {path}: {exc}") from exc
+    if not password:
+        raise InitAdminError(f"Password file {path} is empty.")
+    return password
 
 
 def _ask(prompt: str) -> str:
@@ -59,8 +86,8 @@ def _ask(prompt: str) -> str:
 def _ask_email() -> str:
     while True:
         try:
-            return validate_email(_ask("Email: "), check_deliverability=False).normalized.lower()
-        except EmailNotValidError as exc:
+            return normalize_portal_email(_ask("Email: "))
+        except ValueError as exc:
             print(f"  {exc}")
 
 
@@ -148,9 +175,18 @@ async def create_or_reset(
 
 async def _run(argv: list[str]) -> int:
     args = _parse_args(argv)
+    if args.generate_password and args.password_from_file:
+        print("Use either --generate-password or --password-from-file, not both.", file=sys.stderr)
+        return 2
+
     interactive = sys.stdin.isatty() and not (args.email and args.name and args.role)
 
-    email = (args.email or (_ask_email() if interactive else "")).lower()
+    raw_email = args.email or (_ask_email() if interactive else "")
+    try:
+        email = normalize_portal_email(raw_email) if raw_email else ""
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     full_name = args.name or (_ask("Full name: ") if interactive else "")
     role = UserRole(args.role) if args.role else (_ask_role() if interactive else None)
     if not email or not full_name or role is None:
@@ -166,9 +202,17 @@ async def _run(argv: list[str]) -> int:
         print(f"{email} already exists; nothing changed.", file=sys.stderr)
         return 1
 
-    typed = None if args.generate_password or not interactive else _ask_password(email)
-    password = typed or generate_password()
-    generated = typed is None
+    if args.password_from_file is not None:
+        password = _read_password_file(args.password_from_file)
+        generated = False
+    elif args.generate_password or not interactive:
+        password = generate_password()
+        generated = True
+    else:
+        typed = _ask_password(email)
+        password = typed or generate_password()
+        generated = typed is None
+
     if generated and not (args.password_file or args.show_password or interactive):
         print("Use --password-file or --show-password with --generate-password.", file=sys.stderr)
         return 2

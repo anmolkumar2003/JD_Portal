@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import scope_jobs_query
-from app.models import Candidate, Job, User
+from app.core.deps import ORG_WIDE_JOB_ROLES, job_access_clause, scope_jobs_query
+from app.models import Application, Candidate, Job, User
 
 
 async def global_search(
@@ -39,6 +39,20 @@ async def global_search(
         .order_by(name_sim.desc())
         .limit(10)
     )
+    # AUTH-06: HM/interviewers only see candidates tied to jobs they can access.
+    if user.role not in ORG_WIDE_JOB_ROLES:
+        cand_stmt = cand_stmt.where(
+            exists(
+                select(Application.id)
+                .join(Job, Job.id == Application.job_id)
+                .where(
+                    Application.candidate_id == Candidate.id,
+                    Job.org_id == user.org_id,
+                    Job.deleted_at.is_(None),
+                    job_access_clause(user),
+                )
+            )
+        )
     candidates = [
         {
             "id": str(c.id),

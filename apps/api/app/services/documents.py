@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import uuid
@@ -131,7 +132,7 @@ async def upload_candidate_document(
         if not await can_access_job(session, user, application.job_id):
             raise AppError(status.HTTP_404_NOT_FOUND, "not_found", "Application not found")
 
-    validated = validate_cv(file_bytes)
+    validated = await asyncio.to_thread(validate_cv, file_bytes)
     document_id = uuid.uuid4()
     storage_key = f"{user.org_id}/{candidate.id}/{document_id}.{validated.extension}"
     if doc_type == DocumentType.CV:

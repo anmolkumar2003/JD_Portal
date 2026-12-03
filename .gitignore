@@ -45,3 +45,13 @@ npm-debug.log*
 
 # Local backups (database dumps, MinIO copies, generated credentials)
 backups/
+.vercel
+
+# Local diagnostics / recovery dumps (may contain secrets — never commit)
+.recovery/
+.hang-diag/
+.fix-prod-postgres.command
+
+# Abandoned Cloudflare / vinext build output (do not track)
+apps/web/.cloudflare/
+apps/web/dist/

@@ -1,3 +1,4 @@
+import logging
 import re
 import unicodedata
 import uuid
@@ -35,6 +36,35 @@ from app.schemas.job import (
     TeamIn,
     TeamMemberOut,
 )
+
+logger = logging.getLogger(__name__)
+
+
+def consume_job_opening(job: Job) -> None:
+    """OFFER-05: one hire consumes one opening; auto-close when none remain."""
+    if job.openings > 0:
+        job.openings -= 1
+    if job.openings <= 0:
+        job.status = JobStatus.FILLED
+
+
+def enqueue_rescore_after_requirements_change(job_id: uuid.UUID) -> None:
+    """CV-10: refresh advisory match scores after JD requirements change (best-effort)."""
+    try:
+        from app.workers.tasks import rescore_job  # noqa: PLC0415
+
+        rescore_job.delay(str(job_id))
+    except Exception:
+        logger.exception("rescore_enqueue_failed job_id=%s", job_id)
+        try:
+            from app.core.db import sync_session  # noqa: PLC0415
+            from app.services.cv_processing import rescore_job_sync  # noqa: PLC0415
+
+            with sync_session() as sync:
+                rescore_job_sync(sync, job_id)
+        except Exception:
+            logger.exception("rescore_sync_fallback_failed job_id=%s", job_id)
+
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
 # target status -> (statuses it may be reached from, activity-log action)
@@ -339,6 +369,7 @@ async def replace_requirements(
         session.add(requirement)
     _apply_requirements(requirement, data)
     await session.commit()
+    enqueue_rescore_after_requirements_change(job.id)
     return await _build_job_out(session, job)
 
 

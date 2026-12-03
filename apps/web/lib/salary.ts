@@ -1,5 +1,19 @@
 import type { BudgetStatus, SalaryIn, SalaryUnit } from "@/types/api";
 
+/** Currencies the salary fields offer. The API accepts any 3-letter code. */
+export const SALARY_CURRENCIES = [
+  "INR",
+  "USD",
+  "EUR",
+  "GBP",
+  "AED",
+  "SAR",
+  "QAR",
+  "SGD",
+  "AUD",
+  "CAD",
+] as const;
+
 /** Convert a salary amount to per-annum for comparison with job bands. */
 export function annualizeSalary(amount: number | null, unit: SalaryUnit | null): number | null {
   if (amount === null || Number.isNaN(amount)) return null;

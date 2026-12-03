@@ -2,9 +2,10 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models.enums import UserRole
+from app.schemas.email import PortalEmail
 
 # Roles an admin can hand out from Settings > Users.
 AssignableRole = Literal[UserRole.SUPER_ADMIN, UserRole.HR_ADMIN, UserRole.RECRUITER]
@@ -16,7 +17,7 @@ class UserOut(BaseModel):
 
     id: uuid.UUID
     org_id: uuid.UUID
-    email: EmailStr
+    email: PortalEmail
     full_name: str
     role: UserRole
     is_active: bool
@@ -26,13 +27,13 @@ class UserOut(BaseModel):
 
 
 class UserCreate(BaseModel):
-    email: EmailStr
+    email: PortalEmail
     full_name: FullName
     role: AssignableRole
 
 
 class UserPatch(BaseModel):
-    email: EmailStr | None = None
+    email: PortalEmail | None = None
     full_name: FullName | None = None
     role: AssignableRole | None = None
     is_active: bool | None = None

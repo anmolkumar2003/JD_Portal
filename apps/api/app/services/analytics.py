@@ -63,30 +63,32 @@ async def overview(
 
     interviews_today = 0
     try:
-        interviews_today = int(
-            await session.scalar(
-                select(func.count())
-                .select_from(Interview)
-                .where(
-                    cast(Interview.scheduled_at, Date) == today,
-                    Interview.status == InterviewStatus.SCHEDULED,
-                )
+        interview_stmt = (
+            select(func.count())
+            .select_from(Interview)
+            .join(Application, Application.id == Interview.application_id)
+            .join(Job, Job.id == Application.job_id)
+            .where(
+                cast(Interview.scheduled_at, Date) == today,
+                Interview.status == InterviewStatus.SCHEDULED,
             )
-            or 0
+        )
+        interviews_today = int(
+            await session.scalar(scope_jobs_query(user, interview_stmt)) or 0
         )
     except Exception:  # table may not exist until migration
         interviews_today = 0
 
     offers_pending = 0
     try:
-        offers_pending = int(
-            await session.scalar(
-                select(func.count())
-                .select_from(Offer)
-                .where(Offer.status == OfferStatus.PENDING_APPROVAL)
-            )
-            or 0
+        offer_stmt = (
+            select(func.count())
+            .select_from(Offer)
+            .join(Application, Application.id == Offer.application_id)
+            .join(Job, Job.id == Application.job_id)
+            .where(Offer.status == OfferStatus.PENDING_APPROVAL)
         )
+        offers_pending = int(await session.scalar(scope_jobs_query(user, offer_stmt)) or 0)
     except Exception:
         offers_pending = 0
 

@@ -1,9 +1,11 @@
+from pathlib import Path
+
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.cli.cleanup_demo import cleanup
-from app.cli.init_admin import InitAdminError, create_or_reset
+from app.cli.init_admin import InitAdminError, _read_password_file, create_or_reset
 from app.cli.remove_user import RemoveUserError, remove_user
 from app.core.security import verify_password
 from app.models import (
@@ -19,6 +21,19 @@ from app.models.enums import UserRole
 from app.reference_data import DEFAULT_DEPARTMENTS
 
 STRONG = "Correct-Horse-42-battery"
+
+
+def test_read_password_file_strips_trailing_newline(tmp_path: Path) -> None:
+    path = tmp_path / "admin.pass"
+    path.write_text(f"{STRONG}\n", encoding="utf-8")
+    assert _read_password_file(path) == STRONG
+
+
+def test_read_password_file_rejects_empty(tmp_path: Path) -> None:
+    path = tmp_path / "empty.pass"
+    path.write_text("\n", encoding="utf-8")
+    with pytest.raises(InitAdminError, match="empty"):
+        _read_password_file(path)
 
 
 async def _count(session: AsyncSession, model: type[object]) -> int:

@@ -11,6 +11,10 @@ from app.cv_engine.types import ExtractResult
 logger = logging.getLogger(__name__)
 
 OCR_THRESHOLD = 200
+# Cap pages so scanned multi-page packs cannot run unbounded on the worker (CV-02).
+OCR_MAX_PAGES = 10
+# OEM 3 = default engine; PSM 6 = assume a uniform block of text (typical CV pages).
+OCR_TESSERACT_CONFIG = "--oem 3 --psm 6"
 MimeHint = Literal[
     "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 ]
@@ -83,9 +87,21 @@ def _ocr_pdf(file_bytes: bytes) -> str:
         logger.exception("ocr_failed")
         return ""
     try:
-        for page in doc:
-            image = page.render(scale=2).to_pil()
-            parts.append(pytesseract.image_to_string(image) or "")
+        page_total = len(doc)
+        limit = min(page_total, OCR_MAX_PAGES)
+        for index in range(limit):
+            page = doc[index]
+            # Slightly sharper render helps Tesseract on phone-scanned pages.
+            image = page.render(scale=2.5).to_pil()
+            if image.mode not in {"L", "RGB"}:
+                image = image.convert("RGB")
+            parts.append(
+                pytesseract.image_to_string(image, config=OCR_TESSERACT_CONFIG) or ""
+            )
+        if page_total > OCR_MAX_PAGES:
+            logger.info(
+                "ocr_page_cap_applied pages=%s capped=%s", page_total, OCR_MAX_PAGES
+            )
     except Exception:
         logger.exception("ocr_failed")
         return ""

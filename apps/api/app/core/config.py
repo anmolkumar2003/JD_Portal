@@ -92,6 +92,8 @@ class Settings(BaseSettings):
 
     # Anonymize rejected candidates after N days; 0 disables the scheduled job.
     retention_rejected_days: int = 0
+    # COMM-03: daily email digests for active recruiters/admins (07:00 UTC when true).
+    enable_email_digests: bool = False
 
     s3_endpoint_url: str
     s3_public_endpoint_url: str | None = None

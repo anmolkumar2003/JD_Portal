@@ -27,6 +27,9 @@ celery_app.conf.update(
     worker_prefetch_multiplier=1,
     result_expires=3600,
     broker_connection_retry_on_startup=True,
+    # Bound OCR / large CV work so one stuck task cannot hold the single worker forever.
+    task_soft_time_limit=540,
+    task_time_limit=600,
 )
 
 # Always on: retries MinIO deletes that failed after a candidate hard-delete.
@@ -44,6 +47,11 @@ if settings.retention_rejected_days > 0:
     beat_schedule["retention-rejected-daily"] = {
         "task": "run_retention_rejected",
         "schedule": crontab(hour=3, minute=15),
+    }
+if settings.enable_email_digests:
+    beat_schedule["daily-email-digests"] = {
+        "task": "send_daily_digests",
+        "schedule": crontab(hour=7, minute=0),
     }
 celery_app.conf.beat_schedule = beat_schedule
 

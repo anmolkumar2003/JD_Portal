@@ -1,12 +1,13 @@
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
+from app.schemas.email import PortalEmail
 from app.schemas.user import UserOut
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: PortalEmail
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -18,7 +19,7 @@ class TokenResponse(BaseModel):
 
 
 class ForgotPasswordRequest(BaseModel):
-    email: EmailStr
+    email: PortalEmail
 
 
 class ResetPasswordRequest(BaseModel):

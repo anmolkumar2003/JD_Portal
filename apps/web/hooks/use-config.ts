@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
-import type { FeatureFlag, PublicConfig } from "@/types/api";
+import type { PublicConfig } from "@/types/api";
 
 export const CONFIG_KEY = ["config"] as const;
 
@@ -27,8 +27,4 @@ export function useConfig(): PublicConfig {
     staleTime: 5 * 60_000,
   });
   return data ?? FALLBACK;
-}
-
-export function useFeature(flag: FeatureFlag): boolean {
-  return useConfig().features[flag];
 }

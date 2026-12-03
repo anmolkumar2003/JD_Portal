@@ -45,13 +45,6 @@ class Skill:
     synonyms: tuple[str, ...]
 
 
-@dataclass(frozen=True)
-class SkillMention:
-    name: str
-    category: str
-    count: int
-
-
 def _clean_token(raw: str) -> str:
     token = raw.rstrip(_TOKEN_EDGE)
     # Keep a leading "." only for names like ".NET"; keep a trailing "+"/"#" (C++, C#).
@@ -165,44 +158,6 @@ def is_known_skill(skill: str) -> bool:
     return get_taxonomy().lookup(skill) is not None
 
 
-def skill_category(skill: str) -> str | None:
-    known = get_taxonomy().lookup(skill)
-    return known.category if known is not None else None
-
-
 def find_skills_in_text(text: str) -> list[str]:
     """Canonical names of every taxonomy skill mentioned in the text, in order of appearance."""
     return list(get_taxonomy().scan(text))
-
-
-def find_skill_mentions(text: str) -> list[SkillMention]:
-    taxonomy = get_taxonomy()
-    return [
-        SkillMention(name=name, category=taxonomy.by_name[name].category, count=count)
-        for name, count in taxonomy.scan(text).items()
-    ]
-
-
-def skills_in_list(text: str) -> list[str]:
-    """Skills in a delimited list (a Skills section). Unlike scanning, this treats each item as
-    a unit, so "Go" and "R" count here while they would be ignored inside a sentence."""
-    seen: dict[str, None] = {}
-    for line in text.splitlines():
-        # Drop a leading label such as "Languages:".
-        body = line.split(":", 1)[1] if ":" in line and len(line.split(":", 1)[0]) < 30 else line
-        for item in _LIST_SPLIT.split(body):
-            item = item.strip(" \t-\u2013\u2014*.")
-            skill = get_taxonomy().lookup(item) if item else None
-            if skill is not None:
-                seen.setdefault(skill.name)
-    return list(seen)
-
-
-def skill_in_text(skill: str, text: str) -> bool:
-    """Is a single skill (any synonym) mentioned in the text? Works for skills outside the
-    taxonomy by falling back to a word-boundary search."""
-    known = get_taxonomy().lookup(skill)
-    if known is not None:
-        return known.name in get_taxonomy().scan(text)
-    pattern = r"(?<![\w+#])" + re.escape(skill.strip()) + r"(?![\w+#])"
-    return re.search(pattern, text, re.IGNORECASE) is not None
