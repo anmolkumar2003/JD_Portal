@@ -72,30 +72,10 @@ import type {
   SearchResult,
 } from "@/types/api";
 
-// Empty = same origin: next.config.mjs (dev) or Caddy/Vercel rewrites forward /api/v1 to the API.
-// Cross-origin NEXT_PUBLIC_API_URL breaks SameSite=Lax refresh cookies (logout on every reload),
-// so it is ignored unless NEXT_PUBLIC_ALLOW_CROSS_ORIGIN_API=true (then set COOKIE_SAMESITE=none).
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
-const allowCrossOriginApi = process.env.NEXT_PUBLIC_ALLOW_CROSS_ORIGIN_API === "true";
-export const API_URL = allowCrossOriginApi ? configuredApiUrl : "";
-
-if (
-  typeof window !== "undefined" &&
-  configuredApiUrl &&
-  !allowCrossOriginApi &&
-  (() => {
-    try {
-      return new URL(configuredApiUrl).origin !== window.location.origin;
-    } catch {
-      return false;
-    }
-  })()
-) {
-  console.warn(
-    "[auth] Ignoring cross-origin NEXT_PUBLIC_API_URL so the refresh cookie stays first-party. " +
-      "Remove it from the host env, or set NEXT_PUBLIC_ALLOW_CROSS_ORIGIN_API=true with COOKIE_SAMESITE=none.",
-  );
-}
+// Always same-origin: next.config.mjs (dev) or Caddy/Vercel rewrites forward /api/v1 to the API.
+// A cross-origin NEXT_PUBLIC_API_URL breaks SameSite=Lax refresh cookies (logout on every reload).
+// Opt-in cross-origin is intentionally unsupported in the client bundle — keep the web origin proxy.
+export const API_URL = "";
 
 export class ApiError extends Error {
   constructor(
