@@ -73,9 +73,7 @@ async def overview(
                 Interview.status == InterviewStatus.SCHEDULED,
             )
         )
-        interviews_today = int(
-            await session.scalar(scope_jobs_query(user, interview_stmt)) or 0
-        )
+        interviews_today = int(await session.scalar(scope_jobs_query(user, interview_stmt)) or 0)
     except Exception:  # table may not exist until migration
         interviews_today = 0
 

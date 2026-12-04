@@ -95,13 +95,9 @@ def _ocr_pdf(file_bytes: bytes) -> str:
             image = page.render(scale=2.5).to_pil()
             if image.mode not in {"L", "RGB"}:
                 image = image.convert("RGB")
-            parts.append(
-                pytesseract.image_to_string(image, config=OCR_TESSERACT_CONFIG) or ""
-            )
+            parts.append(pytesseract.image_to_string(image, config=OCR_TESSERACT_CONFIG) or "")
         if page_total > OCR_MAX_PAGES:
-            logger.info(
-                "ocr_page_cap_applied pages=%s capped=%s", page_total, OCR_MAX_PAGES
-            )
+            logger.info("ocr_page_cap_applied pages=%s capped=%s", page_total, OCR_MAX_PAGES)
     except Exception:
         logger.exception("ocr_failed")
         return ""

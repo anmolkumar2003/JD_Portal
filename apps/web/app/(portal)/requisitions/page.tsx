@@ -210,10 +210,7 @@ export default function RequisitionsPage() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button
-              disabled={!title.trim() || create.isPending}
-              onClick={() => create.mutate()}
-            >
+            <Button disabled={!title.trim() || create.isPending} onClick={() => create.mutate()}>
               {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
               Create draft
             </Button>

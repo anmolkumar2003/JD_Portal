@@ -344,12 +344,7 @@ async def reschedule_interview(
     reason: str | None = None,
 ) -> dict[str, Any]:
     """INT-02: change time/details. Keep status scheduled so dashboard counts stay correct."""
-    if (
-        scheduled_at is None
-        and duration_min is None
-        and meeting_link is None
-        and location is None
-    ):
+    if scheduled_at is None and duration_min is None and meeting_link is None and location is None:
         raise AppError(
             status.HTTP_400_BAD_REQUEST,
             "empty_patch",
@@ -440,4 +435,3 @@ async def cancel_interview(
         job_title=job.title if job else None,
         application_id=app.id,
     )
-

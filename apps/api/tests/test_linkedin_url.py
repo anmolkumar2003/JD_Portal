@@ -49,9 +49,7 @@ def test_normalize_linkedin_url_rejects(raw: str) -> None:
 
 
 def test_candidate_patch_normalizes_linkedin() -> None:
-    body = CandidatePatch.model_validate(
-        {"linkedin_url": "https://linkedin.com/in/asha"}
-    )
+    body = CandidatePatch.model_validate({"linkedin_url": "https://linkedin.com/in/asha"})
     assert body.linkedin_url == "https://www.linkedin.com/in/asha/"
     assert "linkedin_url" in body.model_fields_set
 

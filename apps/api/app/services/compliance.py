@@ -86,9 +86,7 @@ async def scrub_candidate_pii(
         try:
             await storage.delete_object(doc.storage_key)
         except Exception:
-            logger.warning(
-                "anonymize_delete_object_failed key=%s", doc.storage_key, exc_info=True
-            )
+            logger.warning("anonymize_delete_object_failed key=%s", doc.storage_key, exc_info=True)
             failed_keys.append(doc.storage_key)
         doc.file_name = "redacted"
         doc.checksum = ""

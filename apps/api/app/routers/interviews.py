@@ -57,9 +57,7 @@ async def list_interviews(
     session: Session,
     application_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> list[dict[str, Any]]:
-    return await interviews_service.list_interviews(
-        session, user, application_id=application_id
-    )
+    return await interviews_service.list_interviews(session, user, application_id=application_id)
 
 
 @router.post("")

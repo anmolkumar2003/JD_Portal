@@ -330,8 +330,7 @@ export function InterviewSchedulePanel({ applicationId }: InterviewSchedulePanel
                         onChange={() => togglePanel(u.id)}
                       />
                       <span>
-                        {u.full_name}{" "}
-                        <span className="text-muted-foreground">({u.role})</span>
+                        {u.full_name} <span className="text-muted-foreground">({u.role})</span>
                       </span>
                     </label>
                   </li>

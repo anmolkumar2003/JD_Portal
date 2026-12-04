@@ -62,17 +62,37 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "S", "ASYNC", "C4", "SIM", "RUF", 
 ignore = ["PLR2004"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004"]
+"tests/**" = ["S101", "S106", "PLR2004", "PLC0415"]
 # CV fixtures contain real-world typography (en dashes) and long lines on purpose.
 "tests/cv_engine/**" = ["S101", "RUF001", "E501", "PLC0415"]
 "tests/golden/**" = ["PLC0415"]
 "scripts/**" = ["PLC0415", "PLR0912", "PLR0915", "SIM105", "S110"]
 "app/cli/**" = ["ASYNC250", "PLR0913"]
-"app/cv_engine/**" = ["PLC0415", "PLR0913", "PLR0915", "PLW2901", "RUF001", "RUF002", "RUF003", "RUF046", "RUF100", "RUF005", "C420", "E501", "S105"]
+"app/cv_engine/**" = [
+  "PLC0415",
+  "PLR0911",
+  "PLR0912",
+  "PLR0913",
+  "PLR0915",
+  "PLW2901",
+  "SIM102",
+  "SIM103",
+  "RUF001",
+  "RUF002",
+  "RUF003",
+  "RUF046",
+  "RUF100",
+  "RUF005",
+  "C420",
+  "E501",
+  "S105",
+]
 # Quick fill reads messy human text: many small heuristic branches and early returns are the point.
 "app/cv_engine/quick_fill/**" = ["PLR0911", "PLR0912"]
+"app/schemas/application.py" = ["PLC0415"]
 "app/services/analysis.py" = ["PLC0415", "PLR0912", "PLR0915", "E501"]
-"app/services/cv_processing.py" = ["PLR0912", "SIM105", "E501"]
+"app/services/cv_processing.py" = ["PLC0415", "PLR0912", "SIM105", "E501"]
+"app/services/candidate_actions.py" = ["PLR0912"]
 "app/services/analytics.py" = ["E501"]
 "app/services/notifications.py" = ["E501"]
 "app/services/notes.py" = ["E501"]

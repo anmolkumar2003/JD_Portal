@@ -80,7 +80,13 @@ export function OfferPanel({ applicationId, defaultDesignation = "" }: OfferPane
   });
 
   const act = useMutation({
-    mutationFn: async ({ id, action }: { id: string; action: "submit" | "approve" | "send" | "accept" }) => {
+    mutationFn: async ({
+      id,
+      action,
+    }: {
+      id: string;
+      action: "submit" | "approve" | "send" | "accept";
+    }) => {
       if (action === "submit") return api.offers.submit(id);
       if (action === "approve") return api.offers.approve(id);
       if (action === "send") return api.offers.send(id);

@@ -936,13 +936,7 @@ export interface QuickParseOut {
 }
 
 export type OfferStatus =
-  | "draft"
-  | "pending_approval"
-  | "approved"
-  | "sent"
-  | "accepted"
-  | "declined"
-  | "withdrawn";
+  "draft" | "pending_approval" | "approved" | "sent" | "accepted" | "declined" | "withdrawn";
 
 export interface OfferOut {
   id: string;

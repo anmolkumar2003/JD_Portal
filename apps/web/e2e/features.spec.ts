@@ -158,9 +158,9 @@ test.describe("Feature coverage", () => {
     await open(page, "/dashboard");
     const modifier = process.platform === "darwin" ? "Meta" : "Control";
     await page.keyboard.press(`${modifier}+KeyK`);
-    await expect(
-      page.getByRole("dialog").getByPlaceholder(/Search|Jump|Command/i),
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("dialog").getByPlaceholder(/Search|Jump|Command/i)).toBeVisible({
+      timeout: 10_000,
+    });
     await page.keyboard.type("Candidates");
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/candidates/, { timeout: 15_000 });
@@ -244,7 +244,10 @@ test.describe("HR exports", () => {
     await expect(page.getByText(/Include contact details/i)).toBeVisible();
     const [download] = await Promise.all([
       page.waitForEvent("download", { timeout: 30_000 }),
-      page.getByRole("dialog").getByRole("button", { name: /^Download$/i }).click(),
+      page
+        .getByRole("dialog")
+        .getByRole("button", { name: /^Download$/i })
+        .click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/\.(pdf|zip)$/i);
   });

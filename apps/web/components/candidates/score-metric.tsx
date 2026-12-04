@@ -13,12 +13,7 @@ interface ScoreMetricProps {
 /** Side-by-side advisory score — never combines metrics in the label. */
 export function ScoreMetric({ label, percentScore, scaleValue, className }: ScoreMetricProps) {
   return (
-    <div
-      className={cn(
-        "glass flex flex-col items-center gap-1 rounded-xl px-3 py-2",
-        className,
-      )}
-    >
+    <div className={cn("glass flex flex-col items-center gap-1 rounded-xl px-3 py-2", className)}>
       <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </span>

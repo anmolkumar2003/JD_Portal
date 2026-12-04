@@ -30,9 +30,11 @@ test.describe("Quick Add chatbot", () => {
     await expect(tid(page, "quick-fill-chatbot")).toBeVisible();
 
     const panel = tid(page, "quick-fill-chatbot");
-    await panel.getByRole("textbox").fill(
-      `Rahul Sharma, Pune, 5 years, current 8 LPA, expected 12 LPA, 30 days notice, ${email}, ${phone}`,
-    );
+    await panel
+      .getByRole("textbox")
+      .fill(
+        `Rahul Sharma, Pune, 5 years, current 8 LPA, expected 12 LPA, 30 days notice, ${email}, ${phone}`,
+      );
 
     const parsed = page.waitForResponse(
       (r) => r.url().includes("/candidates/quick-parse") && r.request().method() === "POST",

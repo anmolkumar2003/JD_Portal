@@ -161,12 +161,7 @@ export function BulkActionsBar({
           </Button>
         </div>
         {canExport && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setPdfOpen(true)}
-          >
+          <Button type="button" size="sm" variant="outline" onClick={() => setPdfOpen(true)}>
             <FileDown className="mr-1 h-4 w-4" aria-hidden />
             Download PDF summary
           </Button>

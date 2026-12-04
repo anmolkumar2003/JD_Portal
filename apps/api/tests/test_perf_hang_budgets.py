@@ -32,9 +32,7 @@ SEARCH_BUDGET_MS = 750
 
 
 async def _ensure_load(session: AsyncSession) -> None:
-    user = await session.scalar(
-        select(User).where(User.email == f"hradmin@{DEMO_EMAIL_DOMAIN}")
-    )
+    user = await session.scalar(select(User).where(User.email == f"hradmin@{DEMO_EMAIL_DOMAIN}"))
     assert user is not None
     org_id = user.org_id
     count = int(

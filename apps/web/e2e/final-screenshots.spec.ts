@@ -61,7 +61,10 @@ test.describe("final screenshots — kanban + dark mode", () => {
       await capture(page, `${vp.name}-candidates-dark.png`);
 
       await open(page, "/jobs");
-      await page.getByRole("link", { name: /Senior Android Developer/i }).first().click();
+      await page
+        .getByRole("link", { name: /Senior Android Developer/i })
+        .first()
+        .click();
       await page.getByRole("tab", { name: /Pipeline/i }).click();
       await page.waitForLoadState("networkidle").catch(() => undefined);
       await capture(page, `${vp.name}-kanban-dark.png`);

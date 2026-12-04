@@ -15,7 +15,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, api } from "@/lib/api";
-import { LINKEDIN_URL_MESSAGE, linkedInUrlSchemaRefine, normalizeLinkedInUrl } from "@/lib/linkedin";
+import {
+  LINKEDIN_URL_MESSAGE,
+  linkedInUrlSchemaRefine,
+  normalizeLinkedInUrl,
+} from "@/lib/linkedin";
 import { cn } from "@/lib/utils";
 
 const optionalNumber = (pattern: RegExp, message: string, max?: number) =>

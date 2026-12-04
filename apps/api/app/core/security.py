@@ -124,9 +124,7 @@ def create_reset_token(user_id: uuid.UUID, password_hash: str) -> str:
     return _encode(claims, "reset", timedelta(minutes=minutes))
 
 
-def create_download_token(
-    user_id: uuid.UUID, document_id: uuid.UUID, *, expires_in: int
-) -> str:
+def create_download_token(user_id: uuid.UUID, document_id: uuid.UUID, *, expires_in: int) -> str:
     """Short-lived token so iframes/new-tabs can fetch a CV without a Bearer header."""
     claims = {"sub": str(user_id), "doc": str(document_id)}
     return _encode(claims, "download", timedelta(seconds=expires_in))

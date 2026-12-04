@@ -245,11 +245,7 @@ export function CandidateProfileHeader({
         busy={moveStage.isPending}
         onConfirm={onReject}
       />
-      <PdfExportDialog
-        open={pdfOpen}
-        onOpenChange={setPdfOpen}
-        applicationIds={[application.id]}
-      />
+      <PdfExportDialog open={pdfOpen} onOpenChange={setPdfOpen} applicationIds={[application.id]} />
     </div>
   );
 }

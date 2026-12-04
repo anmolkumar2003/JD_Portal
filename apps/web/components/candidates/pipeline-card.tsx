@@ -55,7 +55,7 @@ export function PipelineCard({
       style={style}
       className={cn(
         "glass rounded-xl p-3 transition-shadow duration-200 hover:shadow-glow-sm",
-        isDragging && "ring-2 ring-ring opacity-80",
+        isDragging && "opacity-80 ring-2 ring-ring",
       )}
     >
       <div className="flex items-start justify-between gap-2">

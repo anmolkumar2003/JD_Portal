@@ -159,10 +159,7 @@ function CandidateProfileContent() {
         </TabsContent>
         {features.offers && (
           <TabsContent value="offers" className="pt-4">
-            <OfferPanel
-              applicationId={data.id}
-              defaultDesignation={data.job?.name ?? ""}
-            />
+            <OfferPanel applicationId={data.id} defaultDesignation={data.job?.name ?? ""} />
           </TabsContent>
         )}
         <TabsContent value="timeline" className="pt-4">

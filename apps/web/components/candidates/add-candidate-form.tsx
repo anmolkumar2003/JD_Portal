@@ -238,11 +238,7 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
     const failed = cvItems.filter((i) => i.status === "error");
     if (!failed.length || readyItem) return false;
     // Client-side type/size rejects use the dropzone wording; API/network failures do not.
-    return failed.some(
-      (i) =>
-        i.error != null &&
-        !/PDF or Word|\.docx|5 MB|empty/i.test(i.error),
-    );
+    return failed.some((i) => i.error != null && !/PDF or Word|\.docx|5 MB|empty/i.test(i.error));
   }, [cvItems, readyItem]);
   const cvBlockMessage = cvServerFailure
     ? "The server could not store the CV. Try again in a moment, or remove the failed files to enter the details by hand."

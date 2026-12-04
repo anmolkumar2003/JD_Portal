@@ -292,14 +292,10 @@ async def test_anonymize_endpoint_admin_only(
         db, email="anon-http@example.com", job_slug="senior-android-developer"
     )
     token = await login(client, "recruiter")
-    denied = await client.post(
-        f"/api/v1/candidates/{candidate.id}/anonymize", headers=_auth(token)
-    )
+    denied = await client.post(f"/api/v1/candidates/{candidate.id}/anonymize", headers=_auth(token))
     assert denied.status_code == 403
 
     admin = await login(client, "hradmin")
-    ok = await client.post(
-        f"/api/v1/candidates/{candidate.id}/anonymize", headers=_auth(admin)
-    )
+    ok = await client.post(f"/api/v1/candidates/{candidate.id}/anonymize", headers=_auth(admin))
     assert ok.status_code == 200
     assert ok.json()["status"] == "anonymized"

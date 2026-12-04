@@ -59,7 +59,7 @@ async def get_document_content(
         download_token=token,
     )
     safe = file_name.replace('"', "")
-    disposition = f'inline; filename="{safe}"; filename*=UTF-8\'\'{quote(safe)}'
+    disposition = f"inline; filename=\"{safe}\"; filename*=UTF-8''{quote(safe)}"
     return Response(
         content=data,
         media_type=mime,

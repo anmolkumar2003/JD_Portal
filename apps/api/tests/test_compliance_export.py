@@ -45,9 +45,7 @@ async def test_candidate_export_admin_only(
     candidate_id = await _candidate_id(db, email)
 
     token = await login(client, handle)
-    response = await client.get(
-        f"/api/v1/candidates/{candidate_id}/export", headers=_auth(token)
-    )
+    response = await client.get(f"/api/v1/candidates/{candidate_id}/export", headers=_auth(token))
 
     assert response.status_code == expected
     if expected == 200:

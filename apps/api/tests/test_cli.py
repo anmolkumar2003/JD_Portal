@@ -69,7 +69,7 @@ async def test_init_admin_creates_then_resets(db: async_sessionmaker[AsyncSessio
                 email="weak@company.test",
                 full_name="Weak",
                 role=UserRole.HR_ADMIN,
-                password="password",  # noqa: S106
+                password="password",
                 must_change=False,
                 reset=False,
             )
@@ -79,7 +79,7 @@ async def test_init_admin_creates_then_resets(db: async_sessionmaker[AsyncSessio
             email="owner@company.test",
             full_name="Owner Renamed",
             role=UserRole.SUPER_ADMIN,
-            password="Another-Strong-Pass-7",  # noqa: S106
+            password="Another-Strong-Pass-7",
             must_change=False,
             reset=True,
         )

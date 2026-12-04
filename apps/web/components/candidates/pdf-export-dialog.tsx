@@ -108,7 +108,12 @@ export function PdfExportDialog({
           Scores are advisory. Exports are audited and not stored on the server.
         </p>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button type="button" disabled={busy || count === 0} onClick={() => void onDownload()}>

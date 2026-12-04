@@ -43,10 +43,7 @@ function asNumberString(value: unknown): string {
 }
 
 /** Turn API 422 details into a short human message (avoids bare "Request validation failed"). */
-export function formatValidationError(error: {
-  message: string;
-  details?: unknown;
-}): string {
+export function formatValidationError(error: { message: string; details?: unknown }): string {
   const details = error.details;
   if (!Array.isArray(details) || details.length === 0) return error.message;
   const parts: string[] = [];
@@ -54,11 +51,7 @@ export function formatValidationError(error: {
     if (!item || typeof item !== "object") continue;
     const row = item as { loc?: unknown; msg?: unknown; field?: unknown; message?: unknown };
     const msg =
-      typeof row.msg === "string"
-        ? row.msg
-        : typeof row.message === "string"
-          ? row.message
-          : null;
+      typeof row.msg === "string" ? row.msg : typeof row.message === "string" ? row.message : null;
     if (!msg) continue;
     let field: string | null = typeof row.field === "string" ? row.field : null;
     if (!field && Array.isArray(row.loc)) {

@@ -243,9 +243,8 @@ def process_document_sync(session: Session, document_id: uuid.UUID) -> None:
         logger.warning("process_document_missing document_id=%s", document_id)
         return
     # Hard-deleted candidates: never recreate parsed data, ATS checks or scores for them.
-    if (
-        session.get(Candidate, document.candidate_id) is None
-        or is_candidate_marked_deleted_sync(document.candidate_id)
+    if session.get(Candidate, document.candidate_id) is None or is_candidate_marked_deleted_sync(
+        document.candidate_id
     ):
         logger.warning("process_document_skipped_deleted_candidate document_id=%s", document_id)
         return

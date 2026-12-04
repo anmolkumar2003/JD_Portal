@@ -204,9 +204,7 @@ async def submit_for_approval(
 
 async def approve_offer(session: AsyncSession, user: User, offer_id: uuid.UUID) -> dict[str, Any]:
     offer, _app = await _load_accessible_offer(session, user, offer_id)
-    _require_status(
-        offer, {OfferStatus.PENDING_APPROVAL}, "Only pending offers can be approved"
-    )
+    _require_status(offer, {OfferStatus.PENDING_APPROVAL}, "Only pending offers can be approved")
     _ensure_approver_in_chain(offer, user)
     offer.status = OfferStatus.APPROVED
     await session.commit()
@@ -215,9 +213,7 @@ async def approve_offer(session: AsyncSession, user: User, offer_id: uuid.UUID) 
 
 async def send_offer(session: AsyncSession, user: User, offer_id: uuid.UUID) -> dict[str, Any]:
     offer, app = await _load_accessible_offer(session, user, offer_id)
-    _require_status(
-        offer, {OfferStatus.APPROVED, OfferStatus.SENT}, "Offer not approved"
-    )
+    _require_status(offer, {OfferStatus.APPROVED, OfferStatus.SENT}, "Offer not approved")
     candidate = await session.get(Candidate, app.candidate_id)
     if candidate is None:
         raise AppError(status.HTTP_404_NOT_FOUND, "not_found", "Candidate not found")

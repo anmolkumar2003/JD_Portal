@@ -119,7 +119,8 @@ export function UserDialog({
               ))}
             </Select>
             <p className="text-sm text-muted-foreground">
-              HR Admins work with jobs and candidates and manage settings. Super Admins can also grant Super Admin.
+              HR Admins work with jobs and candidates and manage settings. Super Admins can also
+              grant Super Admin.
             </p>
           </div>
         </form>

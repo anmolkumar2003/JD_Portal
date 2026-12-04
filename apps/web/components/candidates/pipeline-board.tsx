@@ -81,7 +81,7 @@ function StageColumn({
     <section
       ref={setNodeRef}
       className={`glass flex w-72 shrink-0 flex-col rounded-xl transition-shadow ${
-        isOver ? "ring-2 ring-primary/40 shadow-glow-sm" : ""
+        isOver ? "shadow-glow-sm ring-2 ring-primary/40" : ""
       }`}
       aria-label={`${stage.name}, ${cards.length} candidates`}
     >

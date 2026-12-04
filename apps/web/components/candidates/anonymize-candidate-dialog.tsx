@@ -32,8 +32,8 @@ export function AnonymizeCandidateDialog({
           <DialogTitle>Anonymize {candidateName}?</DialogTitle>
           <DialogDescription>
             This replaces personal details (name, email, phone, links) with anonymous placeholders.
-            Applications and documents remain. Prefer this softer option when you only need to remove
-            identifying information. Permanent delete is irreversible and removes everything.
+            Applications and documents remain. Prefer this softer option when you only need to
+            remove identifying information. Permanent delete is irreversible and removes everything.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

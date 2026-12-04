@@ -242,8 +242,7 @@ function CandidatesPageContent() {
               setDeleteCandidateIds([]);
               setSelectedIds(new Set());
             },
-            onError: (e) =>
-              toast.error(e instanceof ApiError ? e.message : "Bulk delete failed"),
+            onError: (e) => toast.error(e instanceof ApiError ? e.message : "Bulk delete failed"),
           });
         }}
       />

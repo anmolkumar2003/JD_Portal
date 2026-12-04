@@ -61,7 +61,8 @@ export function DeleteCandidateDialog({
   }, [mode, candidateName]);
 
   const canDelete =
-    expected.length > 0 && typed.trim().localeCompare(expected, undefined, { sensitivity: "accent" }) === 0;
+    expected.length > 0 &&
+    typed.trim().localeCompare(expected, undefined, { sensitivity: "accent" }) === 0;
 
   const title =
     mode === "bulk"
@@ -94,7 +95,7 @@ export function DeleteCandidateDialog({
         <div className="space-y-2">
           <Label htmlFor="delete-confirm-input">
             {mode === "bulk"
-              ? 'Type DELETE to confirm'
+              ? "Type DELETE to confirm"
               : `Type the candidate’s full name “${candidateName}” to confirm`}
           </Label>
           <Input

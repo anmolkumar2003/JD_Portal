@@ -89,9 +89,16 @@ function StatCard({
           <CardDescription className="text-xs font-medium uppercase tracking-wider">
             {label}
           </CardDescription>
-          <CardTitle className="text-2xl tabular-nums tracking-tight sm:text-3xl">{value}</CardTitle>
+          <CardTitle className="text-2xl tabular-nums tracking-tight sm:text-3xl">
+            {value}
+          </CardTitle>
         </div>
-        <div className={cn("kpi-icon transition-transform duration-250 group-hover:scale-105", accentClass)}>
+        <div
+          className={cn(
+            "kpi-icon transition-transform duration-250 group-hover:scale-105",
+            accentClass,
+          )}
+        >
           <Icon className="h-5 w-5" aria-hidden />
         </div>
       </CardHeader>

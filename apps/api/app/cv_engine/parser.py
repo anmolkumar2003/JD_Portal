@@ -364,7 +364,9 @@ def _looks_like_section_heading(line: str) -> bool:
     return heading_hits >= 1 and heading_hits >= (len(words) + 1) // 2
 
 
-_HONORIFICS = frozenset({"mr", "mrs", "ms", "miss", "mx", "dr", "prof", "sir", "madam", "shri", "smt"})
+_HONORIFICS = frozenset(
+    {"mr", "mrs", "ms", "miss", "mx", "dr", "prof", "sir", "madam", "shri", "smt"}
+)
 _CREDENTIALS = frozenset(
     {
         "phd",
@@ -852,10 +854,11 @@ class RuleBasedParser(CVParser):
             full_name = near_email
             name_confidence = 0.9
         elif contact_name and len(contact_name.split()) >= 2:
-            if not full_name or len(full_name.split()) < 2:
-                full_name = contact_name
-                name_confidence = max(name_confidence, 0.85)
-            elif full_name and len(full_name.split()) < 2:
+            if (
+                not full_name
+                or len(full_name.split()) < 2
+                or (full_name and len(full_name.split()) < 2)
+            ):
                 full_name = contact_name
                 name_confidence = max(name_confidence, 0.85)
         # No whole-document name scan: job titles / skill rows must not become the name.
