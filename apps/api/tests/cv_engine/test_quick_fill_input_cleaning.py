@@ -9,7 +9,11 @@ from app.cv_engine.quick_fill.text import clean_text
 
 
 def _values(text: str) -> dict[str, str | None]:
-    return {f.field: f.value for f in parse_quick_fill(text).fields}
+    out: dict[str, str | None] = {}
+    for field in parse_quick_fill(text).fields:
+        value = field.value
+        out[field.field] = value if value is None or isinstance(value, str) else str(value)
+    return out
 
 
 def test_whitespace_tabs_and_blank_lines_are_collapsed() -> None:

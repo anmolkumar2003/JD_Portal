@@ -114,7 +114,8 @@ ignore = ["PLR2004"]
 known-first-party = ["app"]
 
 [tool.mypy]
-python_version = "3.11"
+# 3.12: current numpy stubs use `type` aliases; with 3.11 mypy aborts before checking app code.
+python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app", "tests", "alembic"]
@@ -133,6 +134,7 @@ module = [
   "pytesseract.*",
   "spacy.*",
   "sklearn.*",
+  "numpy.*",
 ]
 ignore_missing_imports = true
 

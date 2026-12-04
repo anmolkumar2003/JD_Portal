@@ -6,6 +6,7 @@ import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from httpx import AsyncClient
@@ -112,7 +113,7 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def _timed(client: AsyncClient, token: str, method: str, path: str, **kw) -> float:
+async def _timed(client: AsyncClient, token: str, method: str, path: str, **kw: Any) -> float:
     t0 = time.perf_counter()
     resp = await client.request(method, path, headers=_auth(token), **kw)
     assert resp.status_code == 200, resp.text[:300]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
@@ -32,12 +33,13 @@ async def test_move_to_hired_decrements_openings(
     async with db() as session:
         recruiter = await session.scalar(select(User).where(User.email.startswith("recruiter@")))
         job = await session.scalar(select(Job).where(Job.slug == "senior-android-developer"))
+        assert recruiter and job
         hired = await session.scalar(
             select(PipelineStage).where(
                 PipelineStage.org_id == job.org_id, PipelineStage.type == StageType.HIRED
             )
         )
-        assert recruiter and job and hired
+        assert hired
         before = job.openings
         candidate = Candidate(
             org_id=job.org_id,
@@ -87,12 +89,13 @@ async def test_second_hire_does_not_double_count(
     async with db() as session:
         recruiter = await session.scalar(select(User).where(User.email.startswith("recruiter@")))
         job = await session.scalar(select(Job).where(Job.slug == "shopify-developer"))
+        assert recruiter and job
         hired = await session.scalar(
             select(PipelineStage).where(
                 PipelineStage.org_id == job.org_id, PipelineStage.type == StageType.HIRED
             )
         )
-        assert recruiter and job and hired
+        assert hired
         job.openings = 2
         candidate = Candidate(
             org_id=job.org_id,
@@ -162,8 +165,8 @@ async def test_replace_requirements_enqueues_rescore(
             RequirementsIn(
                 required_skills=[Skill(name="Kotlin", weight=1.0)],
                 preferred_skills=[],
-                min_experience=5,
-                max_experience=10,
+                min_experience=Decimal("5"),
+                max_experience=Decimal("10"),
                 education_level="Bachelor's",
             ),
         )

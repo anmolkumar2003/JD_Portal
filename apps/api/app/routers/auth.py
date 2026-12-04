@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 from redis.asyncio import Redis
@@ -52,7 +52,7 @@ def _cookie_secure(request: Request) -> bool:
     return _request_is_https(request)
 
 
-def _cookie_samesite() -> str:
+def _cookie_samesite() -> Literal["lax", "strict", "none"]:
     """SameSite for the refresh cookie (lax by default; none only for cross-site API hosts)."""
     return get_settings().cookie_samesite
 

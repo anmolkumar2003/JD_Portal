@@ -432,9 +432,9 @@ def _find_location(blob: str) -> str | None:
         state = city.state
         if state and any(s.name == state for s in states):
             return f"{city.name}, {state}"
-        return city.name
+        return str(city.name)
     if len({s.name for s in states}) == 1:
-        return states[0].name
+        return str(states[0].name)
     return None
 
 

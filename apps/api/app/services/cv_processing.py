@@ -47,7 +47,7 @@ def _split_name(full_name: str | None) -> tuple[str | None, str | None]:
 
 
 def _fill_candidate(
-    candidate: Candidate,
+    candidate: Candidate | Any,
     data: dict[str, Any],
     years: float | None,
     confidence: dict[str, Any] | None = None,

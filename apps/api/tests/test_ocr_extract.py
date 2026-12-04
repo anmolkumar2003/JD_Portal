@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from app.cv_engine import extract
 
 
-def test_ocr_pdf_caps_pages_and_uses_tesseract_config(monkeypatch) -> None:
+def test_ocr_pdf_caps_pages_and_uses_tesseract_config(monkeypatch: pytest.MonkeyPatch) -> None:
     pages = [MagicMock(name=f"page-{i}") for i in range(12)]
     for page in pages:
         rendered = MagicMock()

@@ -48,7 +48,7 @@ async def _load_accessible_document(
             raise not_found
     elif not await can_access_job(session, user, job_id):
         raise not_found
-    return document
+    return document  # type: ignore[no-any-return]
 
 
 async def get_download_url(
