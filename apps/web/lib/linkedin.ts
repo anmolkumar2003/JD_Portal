@@ -2,6 +2,11 @@
 
 const MSG = "Enter a LinkedIn profile URL like https://www.linkedin.com/in/username";
 
+function isLinkedInHost(host: string): boolean {
+  // Accept linkedin.com and regional hosts (in.linkedin.com, uk.linkedin.com, …).
+  return host === "linkedin.com" || host.endsWith(".linkedin.com");
+}
+
 export function normalizeLinkedInUrl(value: string): string | null {
   const raw = value.trim();
   if (!raw) return null;
@@ -9,7 +14,8 @@ export function normalizeLinkedInUrl(value: string): string | null {
   let candidate = raw;
   const lower = candidate.toLowerCase();
   if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-    if (lower.startsWith("linkedin.com/") || lower.startsWith("www.linkedin.com/")) {
+    const hostPart = lower.split("/", 1)[0] ?? "";
+    if (isLinkedInHost(hostPart)) {
       candidate = `https://${candidate}`;
     } else {
       throw new Error(MSG);
@@ -28,7 +34,7 @@ export function normalizeLinkedInUrl(value: string): string | null {
   }
 
   const host = parsed.hostname.toLowerCase();
-  if (host !== "linkedin.com" && host !== "www.linkedin.com") {
+  if (!isLinkedInHost(host)) {
     throw new Error(MSG);
   }
 

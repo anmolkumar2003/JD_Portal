@@ -17,6 +17,11 @@ from app.schemas.linkedin import normalize_linkedin_url
         ("  https://linkedin.com/in/jane-doe  ", "https://www.linkedin.com/in/jane-doe/"),
         ("linkedin.com/in/jane_doe", "https://www.linkedin.com/in/jane_doe/"),
         ("www.linkedin.com/in/a1", "https://www.linkedin.com/in/a1/"),
+        (
+            "https://in.linkedin.com/in/ram-naik-aa91645a",
+            "https://www.linkedin.com/in/ram-naik-aa91645a/",
+        ),
+        ("uk.linkedin.com/in/neha", "https://www.linkedin.com/in/neha/"),
         ("", None),
         ("   ", None),
         (None, None),

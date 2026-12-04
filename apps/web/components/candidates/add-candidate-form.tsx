@@ -234,6 +234,19 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
   // Drag-drop flow: dropping files means a CV is expected. If every file failed, Save stays off
   // until a valid CV is added (or the failed files are removed to enter the details by hand).
   const cvBlocked = cvItems.length > 0 && !readyItem;
+  const cvServerFailure = useMemo(() => {
+    const failed = cvItems.filter((i) => i.status === "error");
+    if (!failed.length || readyItem) return false;
+    // Client-side type/size rejects use the dropzone wording; API/network failures do not.
+    return failed.some(
+      (i) =>
+        i.error != null &&
+        !/PDF or Word|\.docx|5 MB|empty/i.test(i.error),
+    );
+  }, [cvItems, readyItem]);
+  const cvBlockMessage = cvServerFailure
+    ? "The server could not store the CV. Try again in a moment, or remove the failed files to enter the details by hand."
+    : "No CV was uploaded successfully. Add a valid PDF or DOCX, or remove the failed files to enter the details by hand.";
   const formValid = useMemo(() => candidateFormSchema.safeParse(values).success, [values]);
   const hasUnsaved = isDirty || cvItems.some((i) => i.status !== "error") || batchRows.length > 0;
 
@@ -357,7 +370,15 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
           ),
         );
       } catch (error) {
-        const message = error instanceof ApiError ? error.message : "Could not upload this CV";
+        const message =
+          error instanceof ApiError
+            ? error.status >= 500
+              ? "Upload failed on the server. Ask an admin to run database migrations, then try again."
+              : error.message
+            : "Could not upload this CV";
+        if (error instanceof ApiError && error.status >= 500) {
+          toast.error("CV upload failed on the server");
+        }
         setCvItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, status: "error", error: message } : i)),
         );
@@ -577,7 +598,11 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
         return;
       }
       if (cvBlocked) {
-        toast.error("Add a valid CV, or remove the failed files to enter details by hand");
+        toast.error(
+          cvServerFailure
+            ? "CV upload failed on the server — remove the failed files or try again"
+            : "Add a valid CV, or remove the failed files to enter details by hand",
+        );
         return;
       }
       // B4 at save: an email match means saving updates that existing candidate, so ask first.
@@ -604,7 +629,7 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
       setDuplicateConfirm(false);
       saveMutation.mutate(data);
     },
-    [cvBlocked, saveMutation, uploading],
+    [cvBlocked, cvServerFailure, saveMutation, uploading],
   );
 
   const onSaveSingle = handleSubmit(submitSingle, () => {
@@ -788,7 +813,11 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
       } else if (uploading) {
         toast.info("Wait for the CV to finish uploading");
       } else if (cvBlocked) {
-        toast.error("Add a valid CV, or remove the failed files to enter details by hand");
+        toast.error(
+          cvServerFailure
+            ? "CV upload failed on the server — remove the failed files or try again"
+            : "Add a valid CV, or remove the failed files to enter details by hand",
+        );
       }
     }
   };
@@ -814,10 +843,7 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
                 role="alert"
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
               >
-                <p>
-                  No CV was uploaded successfully. Add a valid PDF or DOCX, or remove the failed
-                  files to enter the details by hand.
-                </p>
+                <p>{cvBlockMessage}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -1208,7 +1234,9 @@ function AddCandidateFormInner({ sharedJobId, sharedDepartmentId }: AddCandidate
                   {uploading
                     ? "Waiting for the CV to finish uploading…"
                     : cvBlocked
-                      ? "A valid CV is required."
+                      ? cvServerFailure
+                        ? "CV upload failed on the server."
+                        : "A valid CV is required."
                       : "Complete the required fields (*) to save."}
                 </p>
               )}

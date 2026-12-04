@@ -1,0 +1,9 @@
+# Overlay for Cloudflare Quick Tunnel / hosts where :443 is already taken
+# (e.g. Tailscale). Use with Caddyfile.tunnel — HTTP :80 only.
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.prod.tunnel.yml up -d
+#
+services:
+  caddy:
+    ports: !override
+      - "80:80"

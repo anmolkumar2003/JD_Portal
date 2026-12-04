@@ -1,5 +1,10 @@
 COMPOSE ?= docker compose
 COMPOSE_PROD ?= docker compose -f docker-compose.prod.yml
+# When .env selects Caddyfile.tunnel, drop host :443 (often taken by Tailscale).
+CADDYFILE_ENV := $(shell sed -n 's/^CADDYFILE=//p' .env 2>/dev/null | head -1)
+ifeq ($(CADDYFILE_ENV),Caddyfile.tunnel)
+COMPOSE_PROD += -f docker-compose.prod.tunnel.yml
+endif
 API_RUN := $(COMPOSE) run --rm --no-deps api
 WEB_RUN := $(COMPOSE) run --rm --no-deps web
 E2E := docker compose -f docker-compose.e2e.yml
@@ -63,6 +68,7 @@ restore: ## Restore from backups/nightly/<stamp> — make restore STAMP=20261123
 
 prod-up: ## Start production stack (requires .env from .env.production.example)
 	$(COMPOSE_PROD) up -d --build
+	$(COMPOSE_PROD) exec -T api alembic upgrade head
 
 prod-down: ## Stop production stack
 	$(COMPOSE_PROD) down

@@ -7,6 +7,11 @@ from urllib.parse import urlparse
 _MSG = "Enter a LinkedIn profile URL like https://www.linkedin.com/in/username"
 
 
+def _is_linkedin_host(host: str) -> bool:
+    """Accept linkedin.com and regional hosts (in.linkedin.com, uk.linkedin.com, …)."""
+    return host == "linkedin.com" or host.endswith(".linkedin.com")
+
+
 def normalize_linkedin_url(value: str | None) -> str | None:
     """Trim, optional https:// prefix, require linkedin.com /in/{username}."""
     if value is None:
@@ -18,7 +23,8 @@ def normalize_linkedin_url(value: str | None) -> str | None:
     candidate = raw
     lower = candidate.lower()
     if not lower.startswith(("http://", "https://")):
-        if lower.startswith("linkedin.com/") or lower.startswith("www.linkedin.com/"):
+        # Bare host paths: linkedin.com/in/… or in.linkedin.com/in/…
+        if _is_linkedin_host(lower.split("/", 1)[0]):
             candidate = f"https://{candidate}"
         else:
             raise ValueError(_MSG)
@@ -28,7 +34,7 @@ def normalize_linkedin_url(value: str | None) -> str | None:
         raise ValueError(_MSG)
 
     host = (parsed.hostname or "").lower()
-    if host not in ("linkedin.com", "www.linkedin.com"):
+    if not _is_linkedin_host(host):
         raise ValueError(_MSG)
 
     parts = [p for p in (parsed.path or "").split("/") if p]

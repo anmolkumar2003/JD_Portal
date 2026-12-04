@@ -18,10 +18,9 @@ Expose the local production stack at a random `https://*.trycloudflare.com` URL 
 
 ## Origin protocol / port (from this repo)
 
-`docker-compose.prod.yml` publishes Caddy as:
+`docker-compose.prod.yml` publishes Caddy as `80:80` and `443:443`. For Quick Tunnel, also load `docker-compose.prod.tunnel.yml` so **only `80:80`** is published (skips host `:443`, which is often taken by Tailscale).
 
-- `80:80` (HTTP)
-- `443:443` (HTTPS / ACME — unused for Quick Tunnel)
+`make prod-up` and `scripts/macos/stack.sh` do this automatically when `CADDYFILE=Caddyfile.tunnel`.
 
 Quick Tunnel must point at **HTTP `localhost:80`** and use **`Caddyfile.tunnel`** (plain `:80`, no Let's Encrypt).
 

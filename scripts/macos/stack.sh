@@ -14,6 +14,10 @@ cd "$ROOT"
 
 export CADDYFILE="${CADDYFILE:-Caddyfile.tunnel}"
 COMPOSE=(docker compose -f docker-compose.prod.yml)
+# Tunnel mode must not publish host :443 (Tailscale / other HTTPS often owns it).
+if [[ "${CADDYFILE}" == "Caddyfile.tunnel" ]]; then
+  COMPOSE+=(-f docker-compose.prod.tunnel.yml)
+fi
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -24,6 +28,8 @@ case "$cmd" in
   start)
     [[ -f .env ]] || die "missing .env — copy from .env.production.example and generate secrets"
     "${COMPOSE[@]}" up -d --build
+    # Draft CV upload needs candidate_drafts tables; keep schema current after every start.
+    "${COMPOSE[@]}" exec -T api alembic upgrade head
     echo "Stack starting. Health: $0 health"
     ;;
   stop)
